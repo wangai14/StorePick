@@ -1,3 +1,4 @@
+from quality import details,names,merge_missing
 from platforms import identify,field,rules,enhance,discover
 import json, re, socket, ipaddress, time
 from urllib.parse import urlsplit, urljoin, urldefrag
@@ -102,20 +103,26 @@ def parse(url,html,hint="auto"):
         if isinstance(pic,str) and pic:
             src=urljoin(url,pic)
             if src.startswith(('https://','http://')) and src not in imgs: imgs.append(src)
+    detail_images,description_html=details(s,url,embedded,product)
+    imgs.extend(detail_images)
     labels={}
     if platform=='Shopline':
         for key,array in re.findall(r'"id":\s*"(\d+)",\s*"options":\s*(\[[^\]]+\])',html):
             try: labels[key]=' / '.join(json.loads(array))
             except (ValueError,TypeError): pass
     variants=[]
-    for v in items(embedded.get('variants')) or items(product.get('hasVariant')) or items(first.get('offers')) or offers or [{}]:
+    raw_variants=items(embedded.get('variants')) or items(product.get('hasVariant')) or items(first.get('offers')) or offers or [{}]
+    for v in raw_variants:
         if not isinstance(v,dict): continue
         o=(items(v.get('offers')) or [v])[0]
         if not isinstance(o,dict): continue
-        cost=o.get('price',price)
-        if embedded and platform=='Shopify' and isinstance(cost,int) and v in embedded.get('variants',[]): cost=f'{cost/100:.2f}'
-        variants.append(dict(offer_url=str(o.get('url','')),image=v.get('featured_image') or v.get('image') or o.get('image'),option=str(' / '.join(map(str,v.get('options') or [])) or v.get('title') or v.get('name') or o.get('name') or labels.get(str(o.get('url','')).split('sku=')[-1].split('&')[0],'')),sku=str(v.get('sku') or o.get('sku') or product.get('sku') or field(s,'[itemprop=sku],#ASIN,.sku') or ''),price=str(cost),currency=str(o.get('priceCurrency') or currency),stock=str(o.get('availability') or '').split('/')[-1]))
-    return enhance(dict(title=str(title),platform=platform,brand=str(brand),description=desc,images=imgs,variants=variants or [dict(option='',sku='',price=str(price),currency=currency,stock='')],url=url),s,html)
+        cost=o.get('price',price if len(raw_variants)==1 else '')
+        original=v.get('compare_at_price') or ''
+        if embedded and platform=='Shopify' and v in embedded.get('variants',[]):
+            if isinstance(cost,int):cost=f'{cost/100:.2f}'
+            if isinstance(original,int):original=f'{original/100:.2f}'
+        variants.append(dict(compare_at=str(original),offer_url=str(o.get('url','')),image=v.get('featured_image') or v.get('image') or o.get('image'),option=str(' / '.join(map(str,v.get('options') or [])) or v.get('title') or v.get('name') or o.get('name') or labels.get(str(o.get('url','')).split('sku=')[-1].split('&')[0],'')),sku=str(v.get('sku') or o.get('sku') or product.get('sku') or field(s,'[itemprop=sku],#ASIN,.sku') or ''),price=str(cost if cost is not None else ''),currency=str(o.get('priceCurrency') or currency),stock=str(o.get('availability') or '').split('/')[-1]))
+    return enhance(dict(detail_images=detail_images,description_html=description_html,option_names=names(s,embedded),title=str(title),platform=platform,brand=str(brand),description=desc,images=imgs,variants=variants or [dict(option='',sku='',price=str(price),currency=currency,stock='')],url=url),s,html)
 
 def read_page(url):
     try:return fetch(url)
@@ -129,15 +136,33 @@ def read_page(url):
 
 def single(url,hint):
     base,source=read_page(url)
-    try:return parse(base,source,hint)
-    except ValueError as original:
-        if identify(base,source,hint)!='Shopify' or '/products/' not in urlsplit(base).path:raise
+    current=None
+    failure=None
+    try:
+        current=parse(base,source,hint)
+    except ValueError as exc:
+        failure=exc
+    shopify=identify(base,source,hint)=='Shopify' and '/products/' in urlsplit(base).path
+    if current and (not shopify or (current['description'] and current['images'] and all(v['sku'] and v['price'] and v['image'] for v in current['variants']))):
+        return current
+    if shopify:
         endpoint=urlsplit(base)._replace(query='',fragment='').geturl().rstrip('/')+'.js'
         try:
             _,raw=read_page(endpoint)
             obj=json.loads(raw)
             if not obj.get('variants'):raise ValueError()
             import html as markup
-            source='<script type="application/json">'+json.dumps(obj).replace('</','<\\/')+'</script><meta property="product:price:currency" content="'+markup.escape(str(obj.get("currency","")))+'">'
-            return parse(base,source,'Shopify')
-        except Exception:raise original
+            payload='<script type="application/json">'+json.dumps(obj).replace('</','<\\/')+'</script><meta property="product:price:currency" content="'+markup.escape(str(obj.get("currency","")))+'">'
+            extra=parse(base,payload,'Shopify')
+            if current is None:return extra
+            merge_missing(current,extra)
+            if len(extra['variants'])>len(current['variants']) and len(current['variants'])==1 and not current['variants'][0]['option']:
+                code=current['variants'][0]['currency']
+                for v in extra['variants']:
+                    v['currency']=v['currency'] or code
+                current['variants']=extra['variants']
+                current['images']=list(dict.fromkeys(current['images']+extra['images']))
+        except (ValueError,AttributeError,KeyError,TypeError,urllib3.exceptions.HTTPError,OSError):
+            pass
+    if current:return current
+    raise failure

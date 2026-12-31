@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from urllib.parse import urlsplit
 from collector import single,read_page
 from platforms import discover
-from shopcsv import amount
+from shopcsv import amount,price_ok
 
 DB=os.environ.get('STOREPICK_DB','data/jobs.db')
 @contextmanager
@@ -18,12 +18,13 @@ def db():
 def issues(g):
     vs=g['variants']
     return [k for k,bad in [
-        ('价格',not vs or any(not amount(v['price']) for v in vs)),
+        ('价格',not vs or any(not price_ok(v) for v in vs)),
         ('币种',any(not v['currency'] for v in vs)),
         ('SKU',any(not v['sku'].strip() for v in vs)),
         ('商品图',not g['images']),
         ('描述',not g['description'].strip()),
         ('规格',len(vs)>1 and any(not v['option'] for v in vs)),
+        ('重复规格',len({v['option'].strip().casefold() for v in vs if v['option']})<sum(bool(v['option']) for v in vs)),
         ('变体图',len(vs)>1 and any(not v.get('image') for v in vs))
     ] if bad]
 
@@ -64,6 +65,12 @@ def init():
                 store(c,key,g)
             summary(c,j['id'])
             c.execute("update jobs set output='[]' where id=?",(j['id'],))
+        if c.execute('pragma user_version').fetchone()[0]<3:
+            for row in c.execute("select id,payload from items where status='ok'"):
+                gaps='、'.join(issues(json.loads(row['payload'])))
+                c.execute('update items set missing=? where id=?',(gaps,row['id']))
+            c.execute("update jobs set review=(select count(*) from items where jid=jobs.id and missing<>'')")
+            c.execute('pragma user_version=3')
         c.execute("update jobs set state='wait' where state='run'")
 
 def control(jid,action):

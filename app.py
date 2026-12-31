@@ -1,5 +1,8 @@
 from platforms import groups,rules
-from shopcsv import rows
+from shopcsv import rows,verify
+from quality import completeness,merge_missing
+from collector import single
+import tempfile
 import csv, html, io, json, os, re, sqlite3, threading, time, zipfile
 from contextlib import contextmanager, asynccontextmanager
 from pathlib import Path
@@ -87,7 +90,7 @@ async def sheet(req:Request):
 
 def decode(row):
     g=json.loads(row['payload'])
-    return dict(g,key=row['id'],job=row['jid'],star=bool(row['star']),missing=row['missing'])
+    return dict(g,score=completeness(issues(g)),key=row['id'],job=row['jid'],star=bool(row['star']),missing=row['missing'])
 
 @app.get('/products/{id}')
 def products(id:int,offset:int=0,size:int=10000):
@@ -106,6 +109,27 @@ def library(q:str='',kind:str='all',page:int=1):
         data=[decode(r) for r in c.execute('select * from items where '+where+' order by id desc limit 12 offset ?',(q.strip(),(page-1)*12))]
     return dict(total=total,page=page,items=data)
 
+@app.post('/supplement/{key}')
+def supplement(key:int):
+    with db() as c:
+        saved=c.execute("select payload from items where id=? and status='ok'",(key,)).fetchone()
+    if not saved:raise HTTPException(404,'商品不存在')
+    original=json.loads(saved['payload'])
+    try:
+        latest=single(original['url'],original['platform'])
+    except Exception as exc:
+        raise HTTPException(422,'补采失败：'+str(exc)[:180])
+    with db() as c:
+        c.execute('begin immediate')
+        row=c.execute("select * from items where id=? and status='ok'",(key,)).fetchone()
+        if not row or saved['payload']!=row['payload']:raise HTTPException(409,'商品已修改，请刷新后重试')
+        try:changes=merge_missing(original,latest)
+        except ValueError as exc:raise HTTPException(409,str(exc))
+        if changes:
+            store(c,key,original)
+            summary(c,row['jid'])
+    return dict(changes=changes,missing=issues(original))
+
 @app.post('/item/{key}')
 def edit(key:int,body:dict):
     with db() as c:
@@ -120,10 +144,14 @@ def edit(key:int,body:dict):
             if not isinstance(x,str) or len(x)>n:raise HTTPException(400,'字段过长或无效')
             return x.strip()
         g['title']=clean(body.get('title'),2000)
-        g['description']=clean(body.get('description'),100000)
+        new_text=clean(body.get('description'),100000)
+        if new_text!=g['description']:
+            g.pop('description_html',None)
+        g['description']=new_text
         vs=body.get('variants')
         if not g['title'] or not isinstance(vs,list) or len(vs)!=len(g['variants']):raise HTTPException(400,'检查标题与变体数量')
         for v,patch in zip(g['variants'],vs):
+            if 'compare_at' in patch:v['compare_at']=clean(patch['compare_at'],100)
             for k in ('sku','price','currency','option'):
                 v[k]=clean(patch.get(k),500)
         store(c,key,g)
@@ -138,14 +166,15 @@ def result_iter(keys,by_item):
                 yield json.loads(r[0])
 
 def standard(goods):
-    yield ['商品标题','平台','品牌','规格','SKU','价格','币种','库存状态','商品链接','图片链接','描述','变体图片','待核对字段']
+    yield ['商品标题','平台','品牌','规格','SKU','价格','币种','库存状态','商品链接','图片链接','描述','变体图片','待核对字段','原价','规格名称','详情图']
     for g in goods:
         missing='、'.join(issues(g))
         for v in g['variants']:
-            yield [g['title'],g['platform'],g['brand'],v['option'],v['sku'],v['price'],v['currency'],v['stock'],g['url'],' | '.join(g['images']),g['description'],v.get('image',''),missing]
+            yield [g['title'],g['platform'],g['brand'],v['option'],v['sku'],v['price'],v['currency'],v['stock'],g['url'],' | '.join(g['images']),g['description'],v.get('image',''),missing,v.get('compare_at',''),' / '.join(g.get('option_names',[])),' | '.join(g.get('detail_images',[]))]
 
 def chunks(keys,by_item,fmt):
     goods=result_iter(keys,by_item)
+    if fmt=='shopify':goods=verify(goods)
     if fmt=='json':
         yield '['
         for i,g in enumerate(goods):
@@ -169,7 +198,24 @@ def export(ids:str,fmt:str='csv',by_item:bool=False):
     if not 1<=len(keys)<=500:raise HTTPException(400,'请选择 1–500 条')
     if fmt not in ('csv','shopify','json'):raise HTTPException(400,'未知格式')
     ext='json' if fmt=='json' else 'csv'
-    return StreamingResponse(chunks(keys,by_item,fmt),media_type='application/octet-stream',headers={'Content-Disposition':f'attachment; filename="storepick-{fmt}.{ext}"'})
+    stream=chunks(keys,by_item,fmt)
+    if fmt=='shopify':
+        # Prepare the entire file before sending headers; invalid rows must not leave partial downloads.
+        buffer=tempfile.SpooledTemporaryFile(max_size=4*1024*1024)
+        try:
+            for part in stream:buffer.write(part.encode('utf8'))
+        except ValueError as exc:
+            buffer.close()
+            raise HTTPException(422,str(exc))
+        except Exception:
+            buffer.close()
+            raise
+        buffer.seek(0)
+        def blocks():
+            with buffer:
+                yield from iter(lambda:buffer.read(65536),b'')
+        stream=blocks()
+    return StreamingResponse(stream,media_type='application/octet-stream',headers={'Content-Disposition':f'attachment; filename="storepick-{fmt}.{ext}"'})
 
 if __name__=='__main__':
     import uvicorn

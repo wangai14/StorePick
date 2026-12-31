@@ -20,8 +20,11 @@ progress{display:block;width:95%;height:6px;accent-color:var(--blue);margin-top:
 .job .actions{flex-wrap:wrap}.job .actions button{padding:6px 10px}
 @media(max-width:850px){aside{flex-wrap:wrap}#library{margin-top:14px}.job .actions{max-width:180px}}
 @media(max-width:600px){.job .actions{max-width:none}#tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tilebody{padding:8px}.tilebody .row{flex-wrap:wrap}.tilebody small{font-size:11px}.tilebody .space{display:none}.libtools input[type=search]{flex-basis:100%}.libtools button,.libtools select{font-size:12px;padding:7px}.logo{font-size:14px}aside button{padding:7px 5px;font-size:12px}}
+.rating{font-size:12px;font-weight:600;white-space:nowrap;padding:2px 7px;border-radius:6px;background:#f0f2fa}.tilebody .price{font-size:14px}.tilebody .scoreRow{margin:4px 0;flex-wrap:wrap}
+#report{background:#f6f7fc;padding:10px 14px;color:#525b76;border-radius:10px;margin-bottom:12px;font-size:13px;max-height:160px;overflow:auto;overflow-wrap:anywhere}
+#editor{width:min(860px,95vw)}#form .pics{margin:5px 0 12px}#form .pics img{width:77px;height:92px}#form .detailPics img{height:130px}#form input{font-size:13px}#form .summary{margin:10px 0;flex-wrap:wrap}.rating.good{background:#e9f8ef}.rating.warn{background:#fff4de}
 </style>
-<aside><div class="logo"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#564ae9"/><path d="M7 13l11-6 11 6-11 6z" fill="white"/><path d="M7 18l11 6 11-6M7 23l11 6 11-6" fill="none" stroke="#c7c4ff" stroke-width="2.4"/></svg>StorePick</div><small>工作空间</small><button id="home" onclick="page(false)" data-i="grid">工作台</button><button id="hist" onclick="page(true)" data-i="list">采集记录</button><button id="libNav" onclick="libraryPage()" data-i="box">商品库</button><div class="bottom"><b data-i="db">V2.0 · 本地存储</b><small style="padding:0">数据保存在本机 · 无额度限制</small></div></aside>
+<aside><div class="logo"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#564ae9"/><path d="M7 13l11-6 11 6-11 6z" fill="white"/><path d="M7 18l11 6 11-6M7 23l11 6 11-6" fill="none" stroke="#c7c4ff" stroke-width="2.4"/></svg>StorePick</div><small>工作空间</small><button id="home" onclick="page(false)" data-i="grid">工作台</button><button id="hist" onclick="page(true)" data-i="list">采集记录</button><button id="libNav" onclick="libraryPage()" data-i="box">商品库</button><div class="bottom"><b data-i="db">V2.1 · 本地存储</b><small style="padding:0">数据保存在本机 · 无额度限制</small></div></aside>
 <main><header><span class="muted">StorePick　 /　</span><b id="crumb"></b><div class="space"></div><span class="tag" id="online"><i class="dot"></i>本地服务在线</span>　<button onclick="load(true)" data-i="refresh">刷新</button></header>
 <div class="wrap"><div class="row"><div><h1 id="title"></h1><p id="subtitle"></p></div><div class="space"></div><button class="primary" data-i="plus" onclick="page(false);$('urls').focus()">新建采集</button></div>
 <div id="stats" class="stats"></div>
@@ -31,7 +34,7 @@ progress{display:block;width:95%;height:6px;accent-color:var(--blue);margin-top:
 <small id="hint"></small></section>
 <section id="library" hidden>
 <div class="row libtools"><input id="query" type="search" placeholder="搜索标题、SKU、品牌、网址" oninput="searchLib()"><select id="kind" onchange="refreshLib(1)" aria-label="商品状态"><option value="all">全部商品</option><option value="review">待核对</option><option value="ready">字段齐全</option><option value="star">已收藏</option></select><button onclick="refreshLib(libPage)" data-i="refresh" aria-label="刷新商品"></button><div class="space"></div><select id="libfmt" aria-label="导出格式"><option value="csv">标准 CSV</option><option value="shopify">Shopify 57 列</option><option value="json">JSON</option></select><button class="primary" id="libExport" onclick="libDownload()">导出所选</button></div>
-<div class="row libtools"><label><input id="allLib" type="checkbox" onchange="allLib(this.checked)"> 本页全选</label><small id="libCount"></small><button class="link" onclick="picked.clear();markLib()">清空选择</button></div>
+<div class="row libtools"><label><input id="allLib" type="checkbox" onchange="allLib(this.checked)"> 本页全选</label><small id="libCount"></small><button class="link" onclick="picked.clear();markLib()">清空选择</button><div class="space"></div><button disabled id="enrich" onclick="supplement([...picked])">补采缺失字段</button></div><div id="report" hidden aria-live="polite"></div>
 <div id="tiles"></div><div class="row pager"><button id="prev" onclick="refreshLib(libPage-1)">上一页</button><span id="num"></span><button id="next" onclick="refreshLib(libPage+1)">下一页</button></div></section>
 <dialog id="editor"><div class="row"><h2>编辑商品</h2><div class="space"></div><button onclick="$('editor').close()">关闭</button></div><form id="form" onsubmit="saveItem(event)"></form></dialog>
 <section id="mainlist"><div class="row"><h2 id="listTitle">最近采集</h2><div class="space"></div><button class="mobile" onclick="load(true)" data-i="refresh" aria-label="刷新"></button><button id="all" class="link" onclick="page(true)">查看全部 →</button></div>
@@ -69,7 +72,7 @@ selection()}
 function toggle(id,on){on?selected.add(id):selected.delete(id);selection()}
 function choose(on){visible.filter(j=>j.state==='ok').forEach(j=>on?selected.add(j.id):selected.delete(j.id));render()}
 function selection(){let ids=visible.filter(j=>j.state==='ok');$('selectAll').checked=ids.length>0&&ids.every(j=>selected.has(j.id));$('batch').disabled=!selected.size;$('batch').textContent='导出 ('+selected.size+')'}
-function download(id){let ids=id?[id]:[...selected];if(ids.length>500)return toast('单次最多 500 条任务');location.href='/export?ids='+ids.join(',')+'&fmt='+(historyView?$('format').value:'csv')}
+function download(id){downloadFile(id?[id]:[...selected],historyView?$('format').value:'csv',false)}
 async function retry(id){await api('/retry/'+id,{});load()}
 async function detailOf(id,start=0){let j=jobs.find(j=>j.id===id),data=await api('/products/'+id+'?offset='+start+'&size=10')
 $('body').innerHTML='<p>'+esc(j.url)+'</p><p class="error">'+esc(j.error)+'</p>'+(j.total>10?'<div class="row"><button onclick="detailOf('+id+','+Math.max(0,start-10)+')">上一页</button>'+(start+1)+'–'+Math.min(j.total,start+10)+' / '+j.total+'<button onclick="detailOf('+id+','+(start+10<j.total?start+10:start)+')">下一页</button></div>':'')+data.map(g=>'<hr style="border:1px solid #eef0f6"><h3>'+esc(g.title)+'</h3><a target="_blank" rel="noreferrer" href="'+esc(g.url)+'">查看原商品 ↗</a>　'+esc(g.platform+' · '+g.brand)+(g.missing?'<p class="warn">待核对：'+esc(g.missing)+'</p>':'')+' · '+g.images.length+' 张图片<div class="pics">'+g.images.map(x=>'<a target="_blank" rel="noreferrer" href="'+esc(x)+'"><img loading="lazy" alt="商品图" src="'+esc(x)+'"></a>').join('')+'</div><table><tr><th>变体图</th><th>规格</th><th>SKU</th><th>价格</th><th>库存</th></tr>'+g.variants.map(v=>'<tr><td>'+(v.image?'<img class="vimg" loading="lazy" alt="变体" src="'+esc(v.image)+'">':'—')+'</td>'+[v.option,v.sku,v.price+' '+v.currency,v.stock].map(x=>'<td>'+esc(x||'—')+'</td>').join('')+'</tr>').join('')+'</table><p>'+esc(g.description)+'</p>').join('')
@@ -87,6 +90,63 @@ $('guide').insertAdjacentHTML('beforeend','<button class="link" style="margin-to
 $('guideToggle').textContent=count+' 个平台规则 ▾'
 }
 function choosePlatform(v){$('platform').value=v;document.querySelectorAll('.chips button').forEach(n=>n.classList.toggle('active',n.dataset.name===v))}
+let supplementing=false
+async function supplement(ids){
+ if(supplementing||!ids.length)return
+ if(ids.length>20)return toast('每次最多补采 20 件商品')
+ if(!confirm('重新访问 '+ids.length+' 个商品页面？仅填补空白字段并补充图片，保留已有文字、价格和 SKU。请保持当前页面打开。'))return
+ supplementing=true
+ markLib()
+ const log=$('report')
+ log.hidden=false;log.textContent=''
+ let changed=0,failed=0
+ for(const [i,key] of ids.entries()){
+   $('enrich').textContent='补采中 '+(i+1)+' / '+ids.length
+   const line=document.createElement('div')
+   log.append(line)
+   line.textContent='#'+key+' 正在读取…'
+   try{
+    const r=await api('/supplement/'+key,{})
+    const summary=Object.entries(r.changes).map(([k,n])=>k+(n>1?' × '+n:'')).join('、')
+    if(summary)changed++
+    line.textContent='#'+key+' '+(summary?'已补充 '+summary:'未发现可补充的字段')+(r.missing.length?' · 仍待核对：'+r.missing.join('、'):'')
+   }catch(e){
+    failed++;line.textContent='#'+key+' '+e.message
+    if(/HTTP (403|429)/.test(e.message)){line.textContent+=' · 站点限制访问，已停止本批补采';break}
+   }
+ }
+ supplementing=false
+ $('enrich').textContent='补采缺失字段'
+ markLib()
+ await refreshLib(libPage);await load()
+ toast('已补充 '+changed+' 件，失败 '+failed+' 件')
+}
+async function downloadFile(ids,format,items){
+ if(ids.length>500)return toast('一次最多导出 500 条')
+ const url='/export?ids='+ids.join(',')+'&fmt='+format+'&by_item='+items
+ if(format!=='shopify'){location.href=url;return}
+ try{
+  const res=await fetch(url)
+  if(!res.ok){const error=await res.json();throw Error(error.detail)}
+  const href=URL.createObjectURL(await res.blob())
+  const a=document.createElement('a')
+  a.href=href;a.download='storepick-shopify.csv';a.click()
+  setTimeout(()=>URL.revokeObjectURL(href),60000)
+ }catch(e){alert('Shopify 导出已暂停：'+e.message+'。可在商品库修正，或导出标准 CSV 核对。')}
+}
+function gallery(images,title){
+ if(!images.length)return ''
+ return '<small>'+title+' · '+images.length+'</small><div class="pics">'+images.map(src=>'<a target="_blank" rel="noreferrer" href="'+esc(src)+'"><img loading="lazy" src="'+esc(src)+'" alt="'+title+'"></a>').join('')+'</div>'
+}
+function priceRange(g){
+ const values=g.variants.map(v=>String(v.price||'').trim()).filter(Boolean)
+ if(!values.length)return '价格待核对'
+ const units=new Set(g.variants.map(v=>v.currency))
+ if(units.size!==1||!values.every(x=>/^\d+(\.\d{1,2})?$/.test(x)))return esc(values[0])+' · 见规格'
+ const low=Math.min(...values),high=Math.max(...values)
+ return low+(low!==high?' – '+high:'')+' '+esc(g.variants[0].currency)
+}
+
 let libPage=1,libData=[],libActive=false,searchTimer,serial=0,editing
 const picked=new Set()
 function libraryPage(){
@@ -110,13 +170,11 @@ async function refreshLib(page){
  $('num').textContent=r.page+' / '+Math.max(1,Math.ceil(r.total/12))
  $('next').disabled=r.page*12>=r.total;$('prev').disabled=r.page<=1
  $('tiles').innerHTML=r.items.map(g=>{
- let prices=[...new Set(g.variants.map(v=>v.price).filter(Boolean))]
- let label=prices.length?esc(prices[0]+' '+g.variants[0].currency)+(prices.length>1?' 等':''):'价格待核对'
  return `<article><div class="shot"><button class="cover" onclick="editItem(${g.key})" aria-label="预览商品 ${g.key}">${g.images.length?'<img loading="lazy" alt="商品图" src="'+esc(g.images[0])+'">':icon('box')}</button>
  <input aria-label="选择商品 ${g.key}" type="checkbox" data-pick="${g.key}" onchange="pick(${g.key},this.checked)">
  <button class="fav" aria-label="${g.star?'取消收藏':'收藏'} ${g.key}" onclick="star(${g.key},${!g.star})">${g.star?'★':'☆'}</button></div>
  <div class="tilebody"><small>${esc(g.platform)} · ${g.variants.length} 个变体 · ${g.images.length} 张图</small>
- <b title="${esc(g.title)}">${esc(g.title)}</b><div class="price">${label}</div>
+ <b title="${esc(g.title)}">${esc(g.title)}</b><div class="row scoreRow"><div class="price">${priceRange(g)}</div><div class="space"></div><span class="rating ${g.missing?'warn':'good'}" title="字段完整度，不代表内容准确性">完整度 ${g.score}</span></div>
  <small class="ellipsis ${g.missing?'warn':'good'}" title="${esc(g.missing)}">${g.missing?'待核对：'+esc(g.missing):'字段齐全'}</small>
  <div class="row"><a href="${esc(g.url)}" target="_blank" rel="noreferrer">原商品 ↗</a><div class="space"></div><button onclick="editItem(${g.key})">查看 / 编辑</button></div></div></article>`
  }).join('')||'<div class="empty">没有匹配的商品</div>'
@@ -128,26 +186,29 @@ function allLib(on){for(const g of libData)on?picked.add(g.key):picked.delete(g.
 function markLib(){
  document.querySelectorAll('[data-pick]').forEach(n=>n.checked=picked.has(Number(n.dataset.pick)))
  $('allLib').checked=!!libData.length&&libData.every(g=>picked.has(g.key))
+ $('enrich').disabled=supplementing||!picked.size
  $('libExport').disabled=!picked.size
  $('libExport').textContent='导出所选 ('+picked.size+')'
 }
-function libDownload(){if(picked.size>500)return toast('单次最多 500 件商品');location.href='/export?by_item=true&ids='+[...picked].join(',')+'&fmt='+$('libfmt').value}
+function libDownload(){downloadFile([...picked],$('libfmt').value,true)}
 async function star(key,on){await api('/item/'+key,{star:on});refreshLib(libPage)}
 function editItem(id){
  const g=editing=libData.find(g=>g.key===id)
  $('form').innerHTML=`
- <div class="pics">${g.images.map(src=>'<a target="_blank" rel="noreferrer" href="'+esc(src)+'"><img src="'+esc(src)+'" alt="商品图" loading="lazy"></a>').join('')}</div>
+ <div class="row summary"><b>字段完整度 ${g.score} / 100</b><small>${esc((g.option_names||[]).join(' · '))}</small></div>
+ ${gallery(g.images.filter(pic=>!(g.detail_images||[]).includes(pic)),'商品及变体图')}
+ <div class="detailPics">${gallery(g.detail_images||[],'详情图')}</div>
  <p class="warn">${g.missing?'待核对：'+esc(g.missing):''}</p>
  <label>商品标题<input required id="editTitle" maxlength="2000" value="${esc(g.title)}"></label>
  <label>商品描述<textarea id="editDesc" rows="4" maxlength="100000" placeholder="暂无文字描述，可手动补充">${esc(g.description)}</textarea></label>
- <div style="overflow:auto"><table><tr><th>图片</th><th>规格</th><th>SKU</th><th>价格</th><th>币种</th></tr>
- ${g.variants.map((v,i)=>'<tr><td>'+(v.image?'<img class="vimg" alt="变体" src="'+esc(v.image)+'">':'—')+'</td>'+['option','sku','price','currency'].map(k=>'<td><input aria-label="'+k+' '+(i+1)+'" id="v'+i+k+'" value="'+esc(v[k])+'"></td>').join('')+'</tr>').join('')}</table></div>
+ <div style="overflow:auto"><table><tr><th>图片</th><th>规格</th><th>SKU</th><th>售价</th><th>原价</th><th>币种</th></tr>
+ ${g.variants.map((v,i)=>'<tr><td>'+(v.image?'<img class="vimg" alt="变体" src="'+esc(v.image)+'">':'—')+'</td>'+['option','sku','price','compare_at','currency'].map(k=>'<td><input aria-label="'+k+' '+(i+1)+'" id="v'+i+k+'" value="'+esc(v[k]??'')+'"></td>').join('')+'</tr>').join('')}</table></div>
  <div class="row foot"><small id="saveHint">仅修改本地记录及导出内容，不会发布到店铺。</small><div class="space"></div><button class="primary">保存修改</button></div>`
  $('editor').showModal();$('editor').scrollTop=0
 }
 async function saveItem(e){
  e.preventDefault()
- const variants=editing.variants.map((v,i)=>Object.fromEntries(['option','sku','price','currency'].map(k=>[k,$('v'+i+k).value])))
+ const variants=editing.variants.map((v,i)=>Object.fromEntries(['option','sku','price','compare_at','currency'].map(k=>[k,$('v'+i+k).value])))
  try{await api('/item/'+editing.key,{title:$('editTitle').value,description:$('editDesc').value,variants});$('editor').close();toast('商品已保存');refreshLib(libPage);load()}catch(e){$('saveHint').textContent=e.message}
 }
 async function control(id,action){
