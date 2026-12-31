@@ -9,3 +9,6 @@
 
 !engine.py
 !quality.py
+!dynamic.py
+!operations.py
+!requirements-browser.txt

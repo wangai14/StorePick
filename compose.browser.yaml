@@ -1,0 +1,9 @@
+services:
+  storepick:
+    build:
+      args:
+        WITH_BROWSER: "1"
+    user: "${STOREPICK_UID:-1000}:${STOREPICK_GID:-1000}"
+    environment:
+      HOME: /tmp
+    shm_size: 512mb

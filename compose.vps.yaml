@@ -1,0 +1,24 @@
+services:
+  storepick:
+    environment:
+      STOREPICK_DOMAIN: ${STOREPICK_DOMAIN:?Set STOREPICK_DOMAIN in .env}
+      STOREPICK_PASSWORD: ${STOREPICK_PASSWORD:?Set STOREPICK_PASSWORD in .env}
+      STOREPICK_REQUIRE_AUTH: "1"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      storepick:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      STOREPICK_DOMAIN: ${STOREPICK_DOMAIN:?Set STOREPICK_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

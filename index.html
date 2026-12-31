@@ -23,23 +23,28 @@ progress{display:block;width:95%;height:6px;accent-color:var(--blue);margin-top:
 .rating{font-size:12px;font-weight:600;white-space:nowrap;padding:2px 7px;border-radius:6px;background:#f0f2fa}.tilebody .price{font-size:14px}.tilebody .scoreRow{margin:4px 0;flex-wrap:wrap}
 #report{background:#f6f7fc;padding:10px 14px;color:#525b76;border-radius:10px;margin-bottom:12px;font-size:13px;max-height:160px;overflow:auto;overflow-wrap:anywhere}
 #editor{width:min(860px,95vw)}#form .pics{margin:5px 0 12px}#form .pics img{width:77px;height:92px}#form .detailPics img{height:130px}#form input{font-size:13px}#form .summary{margin:10px 0;flex-wrap:wrap}.rating.good{background:#e9f8ef}.rating.warn{background:#fff4de}
+#ops h3{margin:18px 0 2px}.oprow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}.oprow p{font-size:13px}.oprow a{white-space:nowrap}.advanced{margin-top:12px;flex-wrap:wrap;gap:18px}.advanced label{display:flex;align-items:center;gap:6px}.advanced select{font-size:13px;padding:7px}.ophead{background:#f4f5ff;padding:14px;border-radius:12px;margin:15px 0}.ophead b{color:var(--blue)}.ophead p{font-size:13px}#composer>.platforms{flex-wrap:wrap}@media(max-width:620px){aside .logo{width:100%}aside{justify-content:space-between}aside button{font-size:13px}#composer .tabs button{padding:6px}.advanced{gap:6px}}
 </style>
-<aside><div class="logo"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#564ae9"/><path d="M7 13l11-6 11 6-11 6z" fill="white"/><path d="M7 18l11 6 11-6M7 23l11 6 11-6" fill="none" stroke="#c7c4ff" stroke-width="2.4"/></svg>StorePick</div><small>工作空间</small><button id="home" onclick="page(false)" data-i="grid">工作台</button><button id="hist" onclick="page(true)" data-i="list">采集记录</button><button id="libNav" onclick="libraryPage()" data-i="box">商品库</button><div class="bottom"><b data-i="db">V2.1 · 本地存储</b><small style="padding:0">数据保存在本机 · 无额度限制</small></div></aside>
+<aside><div class="logo"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#564ae9"/><path d="M7 13l11-6 11 6-11 6z" fill="white"/><path d="M7 18l11 6 11-6M7 23l11 6 11-6" fill="none" stroke="#c7c4ff" stroke-width="2.4"/></svg>StorePick</div><small>工作空间</small><button id="home" onclick="page(false)" data-i="grid">工作台</button><button id="hist" onclick="page(true)" data-i="list">采集记录</button><button id="libNav" onclick="libraryPage()" data-i="box">商品库</button><button onclick="openOps()" data-i="db">素材与备份</button><div class="bottom"><b data-i="db">V2.4 · 私有部署</b><small style="padding:0">数据保存于部署主机</small></div></aside>
 <main><header><span class="muted">StorePick　 /　</span><b id="crumb"></b><div class="space"></div><span class="tag" id="online"><i class="dot"></i>本地服务在线</span>　<button onclick="load(true)" data-i="refresh">刷新</button></header>
 <div class="wrap"><div class="row"><div><h1 id="title"></h1><p id="subtitle"></p></div><div class="space"></div><button class="primary" data-i="plus" onclick="page(false);$('urls').focus()">新建采集</button></div>
 <div id="stats" class="stats"></div>
-<section id="composer"><div class="row"><h2>链接采集</h2>　<div class="tabs"><button id="single" onclick="modeTo('single')">单品</button><button id="catalog" onclick="modeTo('catalog')">目录</button></div></div>
-<div class="platforms"><label>平台 <select id="platform" onchange="choosePlatform(this.value)"><option value="auto">自动识别</option></select></label><button class="link" id="guideToggle" onclick="$('guide').hidden=!$('guide').hidden">查看平台规则</button><div class="space"></div><div id="limitBox" hidden><label>目录上限 <input type="number" id="limit" min="1" max="10000" value="30"> 件</label></div></div>
-<div id="guide" hidden></div><div class="editor"><textarea id="urls" aria-label="商品链接" oninput="count()"></textarea><div class="row"><button class="link" onclick="$('file').click()" data-i="upload">导入表格</button><input type="file" hidden id="file" accept=".csv,.txt,.xlsx" onchange="importFile(this)"><small id="count"></small><div class="space"></div><button class="primary" id="submit" onclick="submitJobs()" data-i="send">开始采集</button></div></div>
+<section id="composer"><div class="row"><h2>链接采集</h2>　<div class="tabs"><button id="single" onclick="modeTo('single')">单品</button><button id="catalog" onclick="modeTo('catalog')">目录</button><button id="store" onclick="modeTo('store')">整店</button></div></div>
+<div class="platforms"><label>平台 <select id="platform" onchange="choosePlatform(this.value)"><option value="auto">自动识别</option></select></label><button class="link" id="guideToggle" onclick="$('guide').hidden=!$('guide').hidden">查看平台规则</button><div class="space"></div><div id="limitBox" hidden><label>采集上限 <input type="number" id="limit" min="1" max="10000" value="30"> 件</label></div></div>
+<div id="guide" hidden></div><div class="row advanced"><label>引擎<select id="method"><option value="static">静态解析 · 快速</option><option value="auto">自动 · 缺字段时渲染</option><option value="dynamic">动态 · Chromium</option></select></label><label id="incBox" hidden><input type="checkbox" id="inc"> 仅新增 · 跳过已采集链接</label></div><div class="editor"><textarea id="urls" aria-label="商品链接" oninput="count()"></textarea><div class="row"><button class="link" onclick="$('file').click()" data-i="upload">导入表格</button><input type="file" hidden id="file" accept=".csv,.txt,.xlsx" onchange="importFile(this)"><small id="count"></small><div class="space"></div><button class="primary" id="submit" onclick="submitJobs()" data-i="send">开始采集</button></div></div>
 <small id="hint"></small></section>
 <section id="library" hidden>
 <div class="row libtools"><input id="query" type="search" placeholder="搜索标题、SKU、品牌、网址" oninput="searchLib()"><select id="kind" onchange="refreshLib(1)" aria-label="商品状态"><option value="all">全部商品</option><option value="review">待核对</option><option value="ready">字段齐全</option><option value="star">已收藏</option></select><button onclick="refreshLib(libPage)" data-i="refresh" aria-label="刷新商品"></button><div class="space"></div><select id="libfmt" aria-label="导出格式"><option value="csv">标准 CSV</option><option value="shopify">Shopify 57 列</option><option value="json">JSON</option></select><button class="primary" id="libExport" onclick="libDownload()">导出所选</button></div>
-<div class="row libtools"><label><input id="allLib" type="checkbox" onchange="allLib(this.checked)"> 本页全选</label><small id="libCount"></small><button class="link" onclick="picked.clear();markLib()">清空选择</button><div class="space"></div><button disabled id="enrich" onclick="supplement([...picked])">补采缺失字段</button></div><div id="report" hidden aria-live="polite"></div>
+<div class="row libtools"><label><input id="allLib" type="checkbox" onchange="allLib(this.checked)"> 本页全选</label><small id="libCount"></small><button class="link" onclick="picked.clear();markLib()">清空选择</button><div class="space"></div><button id="archiveBtn" disabled onclick="makeArchive()">打包素材</button><button disabled id="enrich" onclick="supplement([...picked])">补采缺失字段</button></div><div id="report" hidden aria-live="polite"></div>
 <div id="tiles"></div><div class="row pager"><button id="prev" onclick="refreshLib(libPage-1)">上一页</button><span id="num"></span><button id="next" onclick="refreshLib(libPage+1)">下一页</button></div></section>
 <dialog id="editor"><div class="row"><h2>编辑商品</h2><div class="space"></div><button onclick="$('editor').close()">关闭</button></div><form id="form" onsubmit="saveItem(event)"></form></dialog>
 <section id="mainlist"><div class="row"><h2 id="listTitle">最近采集</h2><div class="space"></div><button class="mobile" onclick="load(true)" data-i="refresh" aria-label="刷新"></button><button id="all" class="link" onclick="page(true)">查看全部 →</button></div>
 <div id="filters" hidden><div class="tabs" id="tabs" style="margin-top:14px"></div><div class="row toolbar"><input type="search" placeholder="搜索标题、链接或平台" oninput="render()" id="search"><label><input type="checkbox" id="selectAll" onchange="choose(this.checked)"> 全选</label><div class="space"></div><select id="format"><option value="csv">标准 CSV</option><option value="shopify">Shopify CSV · 57 列</option><option value="json">JSON</option></select><button onclick="download()" id="batch">导出</button></div></div>
 <div id="jobs"></div></section></div></main>
+<dialog id="ops"><div class="row"><h2>素材与备份</h2><div class="space"></div><button onclick="$('ops').close()">关闭</button></div>
+<div class="ophead"><b id="access"></b><p id="systemInfo"></p></div>
+<h3>素材下载</h3><small>最近 10 个任务 · ZIP 保留约 24 小时，商品图、详情图、变体图及直链视频按商品整理。重复素材仅存一份，见 manifest.json。</small><div id="archiveList"></div>
+<div class="row" style="margin-top:22px"><h2>数据库备份</h2><div class="space"></div><button id="backupBtn" onclick="backUp()">立即备份</button></div><p>每日自动备份，保留最近 7 份自动快照。手动快照单独保存。请定期下载到其他设备。</p><div id="snapList"></div></dialog>
 <dialog id="detail"><div class="row"><h2>采集详情</h2><div class="space"></div><button onclick="$('detail').close()">关闭</button></div><div id="body"></div></dialog><div id="toast" role="status"></div>
 <script>
 const $=id=>document.getElementById(id),icons={grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',list:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',db:'M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',plus:'M12 5v14M5 12h14',upload:'M12 16V3M7 8l5-5 5 5M3 15v6h18v-6',send:'M3 10l18-7-7 18-3-8zM11 13L21 3',link:'M9 15l6-6M7 11l-2 2a4.3 4.3 0 1 0 6 6l2-2M11 7l2-2a4.3 4.3 0 1 1 6 6l-2 2',run:'M12 3a9 9 0 1 0 9 9M12 7v5l3 2',ok:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',fail:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6M12 16v.2',box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 4l9 5'}
@@ -51,11 +56,11 @@ let jobs=[],mode='single',historyView=false,filter='all',selected=new Set(),visi
 function toast(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3200)}
 async function api(path,data){const r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'X-StorePick':'local','Content-Type':data instanceof File?'application/octet-stream':'application/json'},body:data instanceof File?data:JSON.stringify(data)});if(!r.ok)throw Error((await r.json()).detail||'请求失败');return r.json()}
 function page(h,f='all'){libActive=false;$('library').hidden=true;$('mainlist').hidden=false;$('libNav').className='';historyView=h;filter=f;selected.clear();$('search').value='';$('composer').hidden=$('all').hidden=$('stats').hidden=h;$('filters').hidden=!h;$('home').className=h?'':'active';$('hist').className=h?'active':'';$('title').textContent=$('crumb').textContent=h?'采集记录':'采集工作台';$('subtitle').textContent=h?'按状态筛选任务，批量导出商品数据。':'集中管理独立站商品链接、采集进度与结果。';$('listTitle').textContent=h?'任务列表':'最近采集';render();window.scrollTo(0,0)}
-function modeTo(m){mode=m;$('limitBox').hidden=m==='single';for(let k of ['single','catalog'])$(k).className=m===k?'active':'';$('urls').placeholder=m==='single'?'粘贴商品链接，以换行、空格或 Tab 分隔':'粘贴商品目录链接，例如 https://example.com/collections/all';$('hint').textContent=m==='single'?'单批最多 500 条 · 自动去重 · 支持 XLSX / CSV / TXT':'支持同站翻页及商品 sitemap · 每批最多 5 个目录，每个最多 10,000 件 · 大目录建议先小批测试';count()}
+function modeTo(m){mode=m;$('limitBox').hidden=m==='single';$('incBox').hidden=m==='single';for(let k of ['single','catalog','store'])$(k).className=m===k?'active':'';$('urls').placeholder=m==='single'?'粘贴商品链接，以换行、空格或 Tab 分隔':m==='store'?'粘贴店铺首页，例如 https://example.com/':'粘贴商品目录链接，例如 https://example.com/collections/all';$('hint').textContent=m==='single'?'单批最多 500 条 · 自动去重 · 支持 XLSX / CSV / TXT':m==='store'?'扫描店铺首页、商品站点地图和分类页 · 最多扫描 500 页 · 建议先小批测试':'支持同站翻页及商品 sitemap · 每批最多 5 个目录，每个最多 10,000 件 · 大目录建议先小批测试';count()}
 function lines(){return [...new Set($('urls').value.split(/\s+/).map(x=>x.trim()).filter(Boolean))]}
 function count(){$('count').textContent=lines().length+' 条链接';$('submit').disabled=!lines().length}
 async function importFile(n){let f=n.files[0];if(!f)return;try{if(f.size>3000000)throw Error('文件最大 3 MB');let s=/\.xlsx$/i.test(f.name)?await api('/sheet',f):await f.text();let links=s.match(/https?:\/\/[^\s,"'<>，]+/gi)||[];if(!links.length)throw Error('未发现链接');$('urls').value=[...new Set([...lines(),...links])].join('\n');count()}catch(e){toast(e.message)}finally{n.value=''}}
-async function submitJobs(){$('submit').disabled=true;try{let n=await api('/jobs',{mode,urls:lines(),platform:$("platform").value,limit:mode==="single"?30:Number($("limit").value)});$('urls').value='';toast(n?'已加入 '+n+' 条任务':'这些链接正在处理中');await load()}catch(e){toast(e.message)}finally{count()}}
+async function submitJobs(){$('submit').disabled=true;try{let n=await api('/jobs',{mode,method:$('method').value,incremental:mode!=='single'&&$('inc').checked,urls:lines(),platform:$("platform").value,limit:mode==="single"?30:Number($("limit").value)});$('urls').value='';toast(n?'已加入 '+n+' 条任务':'这些链接正在处理中');await load()}catch(e){toast(e.message)}finally{count()}}
 async function load(manual=false){try{jobs=await api('/jobs');$('online').innerHTML='<i class="dot"></i>本地服务在线';render();if(manual)toast('已刷新')}catch(e){$('online').textContent='连接中断';toast('请检查本地服务')}}
 function subset(k){return jobs.filter(j=>k==='all'||j.state===k||(!historyView&&k==='run'&&j.state==='wait'))}
 function render(){
@@ -67,11 +72,11 @@ $('stats').innerHTML=cards;$('tabs').innerHTML=tabs+(filter==='pending'?'<button
 visible=historyView?(filter==='pending'?jobs.filter(j=>['run','wait'].includes(j.state)):subset(filter)).filter(j=>(j.title+j.url+j.platform).toLowerCase().includes($('search').value.trim().toLowerCase())):jobs.slice(0,5)
 $('jobs').innerHTML=visible.map(j=>{
 let [name,i,fg,bg]=states[j.state],ok=j.state==='ok',fail=j.state==='fail'
-return '<div class="job">'+(historyView?'<input type="checkbox" aria-label="选择任务 '+j.id+'" '+(!ok?'disabled':selected.has(j.id)?'checked':'')+' onchange="toggle('+j.id+',this.checked)">':'')+'<div class="badge">'+icon(j.mode==='single'?'box':'grid')+'</div><div class="info"><b class="ellipsis" title="'+esc(j.url)+'">'+esc(j.mode==='catalog'?j.url:j.title||j.url)+'</b><small class="ellipsis">'+(j.mode==='single'?'单品':'目录')+' · '+esc(j.platform||(j.hint==='auto'?'自动识别':j.hint))+' · '+new Date(j.created*1000).toLocaleString('zh-CN',{hour12:false})+(ok?' · '+j.total+' 件':'')+(j.seconds?' · '+j.seconds+'s':'')+'</small>'+info(j)+(j.error?'<small class="ellipsis error">'+esc(j.error.split('\n')[0])+'</small>':'')+'</div><span class="pill" style="--fg:'+fg+';--bg:'+bg+'">'+(ok&&j.error?'部分成功':ok&&j.review?'待核对':name)+(['paused','run'].includes(j.state)?' '+j.progress:'')+'</span><div class="row actions"><button class="link" onclick="detailOf('+j.id+')">详情</button>'+controls(j)+(ok?'<button onclick="download('+j.id+')">导出</button>':fail?'<button onclick="retry('+j.id+')">重试</button>':'')+'</div></div>'}).join('')||'<div class="empty">'+icon('box')+(jobs.length?'暂无匹配的任务':'暂无采集记录，提交链接后可在这里查看进度')+'</div>'
+return '<div class="job">'+(historyView?'<input type="checkbox" aria-label="选择任务 '+j.id+'" '+(!ok||!j.total?'disabled':selected.has(j.id)?'checked':'')+' onchange="toggle('+j.id+',this.checked)">':'')+'<div class="badge">'+icon(j.mode==='single'?'box':'grid')+'</div><div class="info"><b class="ellipsis" title="'+esc(j.url)+'">'+esc(j.mode!=='single'?j.url:j.title||j.url)+'</b><small class="ellipsis">'+(j.mode==='single'?'单品':j.mode==='store'?'整店':'目录')+' · '+esc(j.platform||(j.hint==='auto'?'自动识别':j.hint))+' · '+new Date(j.created*1000).toLocaleString('zh-CN',{hour12:false})+(ok?' · '+j.total+' 件':'')+(j.seconds?' · '+j.seconds+'s':'')+'</small>'+info(j)+(j.error?'<small class="ellipsis error">'+esc(j.error.split('\n')[0])+'</small>':'')+'</div><span class="pill" style="--fg:'+fg+';--bg:'+bg+'">'+(ok&&!j.total&&j.skipped?'无新增':ok&&j.error?'部分成功':ok&&j.review?'待核对':name)+(['paused','run'].includes(j.state)?' '+j.progress:'')+'</span><div class="row actions"><button class="link" onclick="detailOf('+j.id+')">详情</button>'+controls(j)+(ok&&j.total?'<button onclick="download('+j.id+')">导出</button>':fail?'<button onclick="retry('+j.id+')">重试</button>':'')+'</div></div>'}).join('')||'<div class="empty">'+icon('box')+(jobs.length?'暂无匹配的任务':'暂无采集记录，提交链接后可在这里查看进度')+'</div>'
 selection()}
 function toggle(id,on){on?selected.add(id):selected.delete(id);selection()}
-function choose(on){visible.filter(j=>j.state==='ok').forEach(j=>on?selected.add(j.id):selected.delete(j.id));render()}
-function selection(){let ids=visible.filter(j=>j.state==='ok');$('selectAll').checked=ids.length>0&&ids.every(j=>selected.has(j.id));$('batch').disabled=!selected.size;$('batch').textContent='导出 ('+selected.size+')'}
+function choose(on){visible.filter(j=>j.state==='ok'&&j.total).forEach(j=>on?selected.add(j.id):selected.delete(j.id));render()}
+function selection(){let ids=visible.filter(j=>j.state==='ok'&&j.total);$('selectAll').checked=ids.length>0&&ids.every(j=>selected.has(j.id));$('batch').disabled=!selected.size;$('batch').textContent='导出 ('+selected.size+')'}
 function download(id){downloadFile(id?[id]:[...selected],historyView?$('format').value:'csv',false)}
 async function retry(id){await api('/retry/'+id,{});load()}
 async function detailOf(id,start=0){let j=jobs.find(j=>j.id===id),data=await api('/products/'+id+'?offset='+start+'&size=10')
@@ -90,6 +95,42 @@ $('guide').insertAdjacentHTML('beforeend','<button class="link" style="margin-to
 $('guideToggle').textContent=count+' 个平台规则 ▾'
 }
 function choosePlatform(v){$('platform').value=v;document.querySelectorAll('.chips button').forEach(n=>n.classList.toggle('active',n.dataset.name===v))}
+let archiveTimer
+async function archives(){
+ clearTimeout(archiveTimer)
+ try{
+  const list=await api('/archives')
+  $('archiveList').innerHTML=list.map((t,i)=>{
+   const label=t.state==='running'?'打包中 '+t.done+' / '+t.total:t.state==='failed'?esc(t.error):'已完成 · '+(t.bytes/1048576).toFixed(1)+' MB'+(t.errors?' · '+t.errors+' 项失败':'')
+   return '<div class="oprow"><div><b>素材包 · '+esc(t.token.slice(-6))+'</b><p>'+label+'</p></div>'+(t.state==='ready'?'<a download href="/archives/'+esc(t.token)+'">下载 ZIP ↓</a>':'')+'</div>'
+  }).join('')||'<p>还没有素材包。请到商品库选择商品并点击「打包素材」。</p>'
+  if(list.some(t=>t.state==='running')&&$('ops').open)archiveTimer=setTimeout(archives,2000)
+ }catch(e){$('archiveList').textContent=e.message}
+}
+async function setupSystem(){
+ const state=await api('/system')
+ $('access').textContent=state.auth?'已启用管理员认证':'本机模式 · 未启用认证'
+ $('systemInfo').textContent='可用磁盘 '+state.free+' GB · '+(state.dynamic?'动态引擎已安装，需 Chromium':'仅静态引擎')
+ $('method').querySelectorAll('option').forEach(o=>o.disabled=o.value!=='static'&&!state.dynamic)
+ $('snapList').innerHTML=state.snapshots.map(x=>'<div class="oprow"><div>'+esc(x.name)+'<small> · '+(x.size/1048576).toFixed(2)+' MB</small></div><a download href="/backup/'+encodeURIComponent(x.name)+'">下载 ↓</a></div>').join('')||'<p>等待首次备份</p>'
+}
+async function openOps(){
+ if(!$('ops').open)$('ops').showModal()
+ archives()
+ try{await setupSystem()}catch(e){$('systemInfo').textContent=e.message}
+}
+async function backUp(){
+ $('backupBtn').disabled=true
+ try{await api('/backup',{});await setupSystem()}catch(e){$('systemInfo').textContent=e.message}finally{$('backupBtn').disabled=false}
+}
+async function makeArchive(){
+ if(!picked.size||picked.size>20)return toast('请选中 1–20 件商品')
+ $('archiveBtn').disabled=true
+ try{await api('/archives',{keys:[...picked]});openOps()}catch(e){toast(e.message)}finally{markLib()}
+}
+setupSystem().catch(()=>toast('系统信息读取失败'))
+
+
 let supplementing=false
 async function supplement(ids){
  if(supplementing||!ids.length)return
@@ -186,6 +227,7 @@ function allLib(on){for(const g of libData)on?picked.add(g.key):picked.delete(g.
 function markLib(){
  document.querySelectorAll('[data-pick]').forEach(n=>n.checked=picked.has(Number(n.dataset.pick)))
  $('allLib').checked=!!libData.length&&libData.every(g=>picked.has(g.key))
+ $('archiveBtn').disabled=!picked.size
  $('enrich').disabled=supplementing||!picked.size
  $('libExport').disabled=!picked.size
  $('libExport').textContent='导出所选 ('+picked.size+')'
@@ -227,7 +269,7 @@ function controls(j){
 }
 function info(j){
  const active=['run','paused','wait'].includes(j.state)
- return (j.review?'<small class="warn">待核对 '+j.review+' 件 · 请到商品库查看</small>':'')+(active&&j.expected?'<progress max="'+j.expected+'" value="'+(j.total+j.failed)+'"></progress>':'')
+ return '<small>'+({auto:'自动引擎',dynamic:'动态渲染',static:'静态解析'}[j.method]||'静态解析')+(j.incremental?' · 已跳过 '+j.skipped+' 件':'')+'</small> '+(j.review?'<small class="warn">待核对 '+j.review+' 件 · 请到商品库查看</small>':'')+(active&&j.expected?'<progress max="'+j.expected+'" value="'+(j.total+j.failed)+'"></progress>':'')
 }
 
 

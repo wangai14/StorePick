@@ -2,8 +2,8 @@
 import json,sqlite3,threading,time,os,logging
 from contextlib import contextmanager
 from urllib.parse import urlsplit
-from collector import single,read_page
-from platforms import discover
+from collector import single,read_page,rendered_page
+from platforms import discover,canonical
 from shopcsv import amount,price_ok
 
 DB=os.environ.get('STOREPICK_DB','data/jobs.db')
@@ -52,7 +52,7 @@ def init():
         title text default '',platform text default '',progress text default '',seconds real default 0,total integer default 0,
         error text default '',output text default '[]')""")
         cols={r[1] for r in c.execute('pragma table_info(jobs)')}
-        for name,typ in [('hint',"text default 'auto'"),('cap','integer default 30'),('review','integer default 0'),('failed','integer default 0'),('expected','integer default 0')]:
+        for name,typ in [('hint',"text default 'auto'"),('cap','integer default 30'),('review','integer default 0'),('failed','integer default 0'),('expected','integer default 0'),('method',"text default 'static'"),('incremental','integer default 0'),('skipped','integer default 0')]:
             if name not in cols:c.execute(f'alter table jobs add column {name} {typ}')
         c.execute("""create table if not exists items(id integer primary key,jid integer,url text,status text default 'todo',
             payload text,missing text default '',search text default '',err text default '',star integer default 0,unique(jid,url))""")
@@ -97,7 +97,7 @@ class Queue:
         self.stop=threading.Event()
         self.threads=[]
     def start(self):
-        for _ in range(3):
+        for _ in range(max(1,min(6,int(os.getenv('STOREPICK_WORKERS','3'))))):
             t=threading.Thread(target=self.loop,daemon=True)
             self.threads.append(t)
             t.start()
@@ -138,13 +138,27 @@ class Queue:
                 existing=c.execute('select 1 from items where jid=? limit 1',(jid,)).fetchone()
             if not existing:
                 links=[j['url']]
-                if j['mode']=='catalog':
-                    base,source=read_page(j['url'])
-                    links=discover(base,source,j['hint'],j['cap'],read_page,progress,time.sleep)
-                    if not links:raise ValueError('没有发现商品，请检查目录或商品 sitemap')
+                skipped=set()
+                if j['mode'] in ('catalog','store'):
+                    known=set()
+                    if j['incremental']:
+                        with db() as c:
+                            known={canonical(row[0]) for row in c.execute("select url from items where status='ok' and url is not null")}
+                    reader=rendered_page if j['method']=='dynamic' else read_page
+                    base,source=reader(j['url'])
+                    args=dict(store=j['mode']=='store',known=known,skipped=skipped)
+                    links=discover(base,source,j['hint'],j['cap'],reader,progress,time.sleep,**args)
+                    if not links and not skipped and j['method']=='auto':
+                        base,source=rendered_page(j['url'])
+                        links=discover(base,source,j['hint'],j['cap'],rendered_page,progress,time.sleep,**args)
+                    if not links and not skipped:raise ValueError('没有发现商品，请检查目录或商品 sitemap')
                 with db() as c:
                     c.execute('begin immediate')
                     guard(c)
+                    c.execute('update jobs set skipped=? where id=?',(len(skipped),jid))
+                    if not links and skipped:
+                        c.execute("update jobs set state='ok',progress='无新增商品' where id=?",(jid,))
+                        return
                     c.executemany('insert or ignore into items(jid,url) values(?,?)',((jid,u) for u in links))
                     summary(c,jid)
             blocked=''
@@ -154,7 +168,7 @@ class Queue:
                     r=c.execute("select id,url from items where jid=? and status='todo' order by id limit 1",(jid,)).fetchone()
                 if not r:break
                 try:
-                    g=single(r['url'],j['hint'])
+                    g=single(r['url'],j['hint']) if j['method']=='static' else single(r['url'],j['hint'],j['method'])
                     if not g['images'] and not any(v['sku'] or amount(v['price']) for v in g['variants']):
                         raise ValueError('未找到价格、SKU 或图片，请确认商品页面')
                     failure=''

@@ -3,6 +3,8 @@ from shopcsv import rows,verify
 from quality import completeness,merge_missing
 from collector import single
 import tempfile
+import operations
+from dynamic import available
 import csv, html, io, json, os, re, sqlite3, threading, time, zipfile
 from contextlib import contextmanager, asynccontextmanager
 from pathlib import Path
@@ -19,17 +21,24 @@ async def lifespan(app):
     init()
     queue=Queue()
     queue.start()
+    threading.Thread(target=operations.maintenance,args=(queue.stop,),daemon=True).start()
     try:yield
     finally:queue.stop.set()
 
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1'])
+domain,credentials=operations.config()
+operations.routes(app)
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1']+([domain] if domain else []))
 
 @app.middleware('http')
 async def guard(req:Request,call_next):
-    if req.method!='GET' and req.headers.get('x-storepick')!='local':
+    if req.url.path!='/healthz' and not operations.authorized(req.headers.get('authorization',''),credentials):
+        return Response(status_code=401,headers={'WWW-Authenticate':'Basic realm="StorePick", charset="UTF-8"'})
+    if req.method!='GET'  and req.headers.get('x-storepick')!='local':
         return Response(status_code=403)
     res=await call_next(req)
+    res.headers['Cache-Control']='no-store'
+    res.headers['X-Content-Type-Options']='nosniff'
     res.headers['X-Frame-Options']='DENY'
     res.headers['Referrer-Policy']='no-referrer'
     return res
@@ -43,16 +52,19 @@ def platforms():return groups
 @app.get('/jobs')
 def jobs():
     with db() as c:
-        return [dict(j) for j in c.execute('select id,url,mode,hint,cap,created,started,state,title,platform,progress,seconds,total,error,failed,review,expected from jobs order by id desc')]
+        return [dict(j) for j in c.execute('select id,url,mode,hint,cap,created,started,state,title,platform,progress,seconds,total,error,failed,review,expected,method,incremental,skipped from jobs order by id desc')]
 
 @app.post('/jobs')
 def add(body:dict):
     mode=body.get('mode')
     hint=body.get('platform','auto')
+    method=body.get('method','static')
+    incremental=int(mode!='single' and body.get('incremental') is True)
+    if method not in ('static','dynamic','auto') or (method!='static' and not available()):raise HTTPException(400,'请先安装或启用动态引擎')
     cap=body.get('limit',30)
     if not isinstance(hint,str) or (hint!='auto' and hint not in rules) or type(cap)!=int or not 1<=cap<=10000:raise HTTPException(400,'请检查平台或目录数量（1–10000）')
     urls=list(dict.fromkeys(x.strip().split('#')[0] for x in body.get('urls',[]) if isinstance(x,str) and x.strip()))
-    if mode not in ('single','catalog') or not 1<=len(urls)<= (500 if mode=='single' else 5): raise HTTPException(400,'每批限 1–500 个单品或 1–5 个目录')
+    if mode not in ('single','catalog','store') or not 1<=len(urls)<= (500 if mode=='single' else 5): raise HTTPException(400,'每批限 1–500 个单品或 1–5 个目录')
     try:
         for url in urls: check(url)
     except ValueError as e: raise HTTPException(400,str(e))
@@ -61,7 +73,7 @@ def add(body:dict):
         c.execute('begin immediate')
         for url in urls:
             if not c.execute("select 1 from jobs where url=? and mode=? and state in ('wait','run','paused')",(url,mode)).fetchone():
-                c.execute("insert into jobs(url,mode,created,state,hint,cap) values(?,?,?,'wait',?,?)",(url,mode,time.time(),hint,cap))
+                c.execute("insert into jobs(url,mode,created,state,hint,cap,method,incremental) values(?,?,?,'wait',?,?,?,?)",(url,mode,time.time(),hint,cap,method,incremental))
                 count+=1
     return count
 

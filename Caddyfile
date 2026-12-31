@@ -1,0 +1,3 @@
+{$STOREPICK_DOMAIN} {
+    reverse_proxy storepick:8731
+}

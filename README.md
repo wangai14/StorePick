@@ -55,7 +55,40 @@ docker compose up -d --build
 docker compose down
 ```
 
-默认仅将端口 8731 映射到本机。应用没有登录认证，请勿直接暴露到公网。不要让多个应用实例同时使用同一数据库。
+默认仅将端口 8731 映射到本机。基础配置默认不启用登录，请勿直接暴露到公网。不要让多个应用实例同时使用同一数据库。
+
+## V2.4：VPS、渲染、整店与素材包
+
+**已有用户先备份 data 目录。** 默认 Compose 映射仍是 127.0.0.1:8731，适合本机或 SSH 隧道。默认无账号；不要直接发布 8731 端口。VPS 公开访问推荐使用下面的独立配置。VPS 与本机数据库互相独立，Git 更新不会传输商品和快照。
+
+### HTTPS 域名部署（可选）
+
+准备指向 VPS 的域名、可用的 80/443 端口和 Docker Compose v2。首次运行在项目根目录创建 .env（如已存在，手动合并并保留旧配置）。不要把密码提交到 Git。
+
+~~~sh
+umask 077
+test ! -e .env && printf 'STOREPICK_DOMAIN=shop.example.com\nSTOREPICK_USER=admin\nSTOREPICK_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env
+~~~
+
+将 shop.example.com 改成自己的域名，只填主机名。密码保存在 .env 中，请妥善保管。使用下面的命令启动或更新：
+
+~~~sh
+docker compose -f compose.yaml -f compose.vps.yaml up -d --build
+~~~
+
+Caddy 反向代理到应用，访问 https://你的域名 后由浏览器提示管理员 HTTP Basic 登录。仅通过 HTTPS 或本机隧道使用。已配置域名时，密码不足 16 位会导致应用拒绝启动。已有反向代理占用端口时不要启动第二个 Caddy，只使用基础 Compose、设置上述环境变量，并在自己的代理上启用 HTTPS、传递原始 Host。/healthz 仅返回服务和数据库可用状态，免登录。STOREPICK_WORKERS 可设置为 1–6，默认 3。
+
+### 采集引擎
+
+- 静态（默认）：无需浏览器。整店模式从首页寻找常见分类链接、商品站点地图和下一页。勾选「仅新增」按历史成功链接过滤，忽略常见跟踪参数，不会更新旧商品价格。每个入口扫描上限 500 页，不保证整店完整覆盖。
+- 自动：静态单品缺少图、描述、SKU 或价格时尝试 Chromium 补充；目录没有发现链接时也会再试。动态：优先渲染 HTML。为控制资源，渲染一次一个页面，只放行有限的同站及指定 CDN 脚本与 GET 数据请求，不复用登录状态，不支持所有动态网页。
+- 本机可在虚拟环境安装：python -m pip install -r requirements-browser.txt，再执行 python -m playwright install --only-shell chromium，重启服务。Linux 可能还需要浏览器系统依赖。
+- Docker 可选：在上面的 Compose 命令中，紧跟其他 -f 参数追加 -f compose.browser.yaml。此配置以非 root 用户运行，默认 UID/GID 1000，启动前确保 data 目录及已有数据库对该用户可读写，可通过 STOREPICK_UID、STOREPICK_GID 调整。主机须支持 Chromium 沙箱和用户命名空间；请参阅 [Playwright 的 Docker 说明](https://playwright.dev/python/docs/docker)。环境不兼容时使用静态模式。
+
+### 素材与快照
+
+- 在商品库选择 1–20 件商品，点击「打包素材」。后台处理后在「素材与备份」下载 ZIP。包含商品 JSON、图片、可直接下载的 MP4/WebM 以及 manifest.json。每个商品内相同链接只下载一次，清单记录对应关系及失败项。单文件最多 32 MiB，单包最多 500 个素材条目、300 MiB 素材。只打包已存链接，旧记录缺视频时需重新采集。仅处理有权下载的内容。
+- 素材包放在 data/archives/，约 24 小时后清理。数据快照放在 data/backups/，按 UTC 日期每日生成，保留最近 7 个自动快照，手动快照单独保存。快照不含素材包和配置。请另存异机副本，恢复时先停服并保存原目录，再将所选快照复制为干净 data 目录中的 jobs.db。
 
 ## 从链接到导出
 
@@ -76,7 +109,7 @@ docker compose down
 
 内置 27 种平台识别与解析规则，支持自动识别和手动指定。**目前仅 Shopline 使用真实商品和目录完成过小批量验证**，其余规则仍需实站验证。规则列表见 [platforms.py](platforms.py)。
 
-- 仅读取公开 HTML、结构化商品数据和部分公开商品 JSON，不执行页面 JavaScript。动态渲染或需要登录的页面可能缺少数据。
+- 仅读取公开 HTML、结构化商品数据和部分公开商品 JSON，静态模式不执行页面 JavaScript。动态渲染或需要登录的页面可能缺少数据。
 - “字段齐全”仅表示通过缺失项检查，不保证内容准确。图片保存为链接，浏览时会请求原站。
 - Shopify 模板未做真实店铺导入验证，万件目录未进行满量压力测试。
 - 请遵守目标网站的使用条款与访问限制，仅采集并使用有权处理的内容。

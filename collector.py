@@ -21,9 +21,10 @@ def pace(host):
         _next[host]=due+1.2
     time.sleep(due-now)
 
-def fetch(url):
+def fetch(url,binary=False,restricted_host=None):
     for _ in range(5):
         p=check(url)
+        if restricted_host and p.hostname!=restricted_host:raise ValueError('跨站重定向')
         host=p.hostname.encode('idna').decode()
         tls=p.scheme=='https'
         port=p.port or (443 if tls else 80)
@@ -34,13 +35,17 @@ def fetch(url):
         pool=urllib3.HTTPSConnectionPool(ip,port,server_hostname=host,assert_hostname=host) if tls else urllib3.HTTPConnectionPool(ip,port)
         pace(host)
         with pool:
-            r=pool.urlopen('GET',p._replace(scheme='',netloc='',fragment='').geturl() or '/',headers={'Host':host+(':'+str(port) if p.port else ''),'User-Agent':'StorePick/1.0','Accept-Encoding':'identity'},redirect=False,retries=False,preload_content=False,timeout=urllib3.Timeout(connect=6,read=12))
+            r=pool.urlopen('GET',p._replace(scheme='',netloc='',fragment='').geturl() or '/',headers={'Host':host+(':'+str(port) if p.port else ''),'User-Agent':'StorePick/2.4','Accept-Encoding':'identity'},redirect=False,retries=False,preload_content=False,timeout=urllib3.Timeout(connect=6,read=12))
             with r:
                 if r.status in (301,302,303,307,308) and r.headers.get('Location'):
                     url=urljoin(url,r.headers['Location'])
                     continue
                 if r.status!=200:
                     raise ValueError(f'站点返回 HTTP {r.status}，请检查链接或站点访问限制')
+                if binary:
+                    data=r.read(32*1024**2+1)
+                    if len(data)>32*1024**2:raise ValueError('单个素材超过 32 MB')
+                    return url,data
                 data=r.read(6000001)
                 if len(data)>6000000: raise ValueError('页面超过 6 MB')
                 return url,data.decode('utf8','replace')
@@ -122,7 +127,14 @@ def parse(url,html,hint="auto"):
             if isinstance(cost,int):cost=f'{cost/100:.2f}'
             if isinstance(original,int):original=f'{original/100:.2f}'
         variants.append(dict(compare_at=str(original),offer_url=str(o.get('url','')),image=v.get('featured_image') or v.get('image') or o.get('image'),option=str(' / '.join(map(str,v.get('options') or [])) or v.get('title') or v.get('name') or o.get('name') or labels.get(str(o.get('url','')).split('sku=')[-1].split('&')[0],'')),sku=str(v.get('sku') or o.get('sku') or product.get('sku') or field(s,'[itemprop=sku],#ASIN,.sku') or ''),price=str(cost if cost is not None else ''),currency=str(o.get('priceCurrency') or currency),stock=str(o.get('availability') or '').split('/')[-1]))
-    return enhance(dict(detail_images=detail_images,description_html=description_html,option_names=names(s,embedded),title=str(title),platform=platform,brand=str(brand),description=desc,images=imgs,variants=variants or [dict(option='',sku='',price=str(price),currency=currency,stock='')],url=url),s,html)
+    videos=[]
+    sources=[n.get('src') or n.get('data-src') for n in s.select('video,video source')]
+    sources.extend(v.get('contentUrl') for v in items(product.get('video')) if isinstance(v,dict))
+    for src in sources:
+        if not isinstance(src,str) or not src:continue
+        link=urljoin(url,src)
+        if link.startswith(('http://','https://')) and link not in videos:videos.append(link)
+    return enhance(dict(videos=videos,detail_images=detail_images,description_html=description_html,option_names=names(s,embedded),title=str(title),platform=platform,brand=str(brand),description=desc,images=imgs,variants=variants or [dict(option='',sku='',price=str(price),currency=currency,stock='')],url=url),s,html)
 
 def read_page(url):
     try:return fetch(url)
@@ -134,7 +146,7 @@ def read_page(url):
         time.sleep(2)
         return fetch(url)
 
-def single(url,hint):
+def extract(url,hint):
     base,source=read_page(url)
     current=None
     failure=None
@@ -166,3 +178,27 @@ def single(url,hint):
             pass
     if current:return current
     raise failure
+
+def rendered_page(url):
+    from dynamic import render
+    base,source=read_page(url)
+    if '<urlset' in source[:1500] or '<sitemapindex' in source[:1500]:return base,source
+    return base,render(base,source)
+
+def single(url,hint,method='static'):
+    if method=='static':return extract(url,hint)
+    if method=='dynamic':
+        base,source=rendered_page(url)
+        return parse(base,source,hint)
+    try:
+        current=extract(url,hint)
+    except ValueError as exc:
+        if '未找到商品数据' not in str(exc):raise
+        return single(url,hint,'dynamic')
+    if not current['images'] or any(not v['price'] or not v['sku'] for v in current['variants']) or not current['description']:
+        try:
+            extra=single(url,hint,'dynamic')
+            merge_missing(current,extra)
+        except Exception as exc:
+            current['render_warning']=str(exc)[:160]
+    return current

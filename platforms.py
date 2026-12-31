@@ -85,7 +85,15 @@ def enhance(product,s,source):
     product['images']=unique
     return product
 
-def discover(base,source,hint,limit,fetch,progress,pause):
+def canonical(url):
+    from urllib.parse import parse_qsl,urlencode
+    p=urlsplit(url)
+    keep=[(k,v) for k,v in parse_qsl(p.query,keep_blank_values=True)
+          if not k.lower().startswith('utm_') and k.lower() not in ('fbclid','gclid','ref','spm','_pos','_sid','_ss')]
+    path=re.sub(r'^/collections/[^/]+/products/', '/products/',p.path).rstrip('/')
+    return p._replace(netloc=p.netloc.lower(),path=path,query=urlencode(sorted(keep)),fragment='').geturl()
+
+def discover(base,source,hint,limit,fetch,progress,pause,store=False,known=None,skipped=None):
     host=urlsplit(base).hostname
     pending=[(base,source)]
     visited=set()
@@ -93,11 +101,14 @@ def discover(base,source,hint,limit,fetch,progress,pause):
     def same(link):
         return urlsplit(link).hostname==host and urlsplit(link).scheme in ('http','https')
     def enqueue(url):
-        if same(url) and url not in visited and len(pending)<500:pending.append((url,None))
+        if same(url) and url not in visited and len(pending)<500 and (url,None) not in pending:pending.append((url,None))
     def remember(url):
         if same(url) and len(found)<limit:
             p=urlsplit(url)
-            key=(p.path,tuple((k,v[0]) for k,v in sorted(parse_qs(p.query).items()) if k.lower() in ('id','product_id','goods_id','product','itemid')))
+            key=canonical(url)
+            if known is not None and key in known:
+                skipped.add(key)
+                return
             found.setdefault(key,url)
     while pending and len(visited)<500 and len(found)<limit:
         url,src=pending.pop(0)
@@ -105,7 +116,10 @@ def discover(base,source,hint,limit,fetch,progress,pause):
         visited.add(url)
         if src is None:
             pause(1)
-            url,src=fetch(url)
+            try:url,src=fetch(url)
+            except ValueError as exc:
+                if store and ('HTTP 404' in str(exc) or 'HTTP 410' in str(exc)):continue
+                raise
             if not same(url):continue
         progress(f'扫描 {len(visited)} 页 · {len(found)} 件')
         platform=identify(url,src,hint)
@@ -119,9 +133,13 @@ def discover(base,source,hint,limit,fetch,progress,pause):
                 elif re.search(route,link,re.I) or 'product' in urlsplit(url).path:remember(link)
             continue
         dom=BeautifulSoup(src,'html.parser')
+        if store and len(visited)==1:
+            enqueue(urljoin(url,'/sitemap.xml'))
         for n in dom.select('a[href]'):
             link=urljoin(url,n['href']).split('#')[0]
             p=urlsplit(link)
+            if store and re.search(r'/(collections|category|product-category|categories|catalog|shop)(/|$)',p.path,re.I) and not re.search(route,p.path,re.I):
+                enqueue(link)
             if re.search(route,p.path+'?'+p.query,re.I) or n.find_parent(class_=['product_pod','product-thumb','product-card']) or n.select_one('.woocommerce-loop-product__title'):
                 remember(link)
             if len(found)>=limit:break

@@ -1,8 +1,21 @@
 services:
   storepick:
-    build: .
+    build:
+      context: .
+      args:
+        WITH_BROWSER: ${WITH_BROWSER:-0}
     restart: unless-stopped
+    environment:
+      STOREPICK_DOMAIN: ${STOREPICK_DOMAIN:-}
+      STOREPICK_USER: ${STOREPICK_USER:-admin}
+      STOREPICK_PASSWORD: ${STOREPICK_PASSWORD:-}
+      STOREPICK_WORKERS: ${STOREPICK_WORKERS:-3}
     ports:
       - "127.0.0.1:8731:8731"
     volumes:
       - ./data:/app/data
+    init: true
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
