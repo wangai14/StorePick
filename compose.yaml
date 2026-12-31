@@ -1,0 +1,8 @@
+services:
+  storepick:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8731:8731"
+    volumes:
+      - ./data:/app/data

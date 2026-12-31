@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!app.py
+!collector.py
+!index.html
+
+!platforms.py
+!shopcsv.py
+
+!engine.py

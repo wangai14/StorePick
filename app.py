@@ -1,0 +1,176 @@
+from platforms import groups,rules
+from shopcsv import rows
+import csv, html, io, json, os, re, sqlite3, threading, time, zipfile
+from contextlib import contextmanager, asynccontextmanager
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from collector import check
+from fastapi.responses import StreamingResponse
+from engine import db,init,Queue,control,issues,store,summary
+
+Path('data').mkdir(exist_ok=True)
+@asynccontextmanager
+async def lifespan(app):
+    init()
+    queue=Queue()
+    queue.start()
+    try:yield
+    finally:queue.stop.set()
+
+app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1'])
+
+@app.middleware('http')
+async def guard(req:Request,call_next):
+    if req.method!='GET' and req.headers.get('x-storepick')!='local':
+        return Response(status_code=403)
+    res=await call_next(req)
+    res.headers['X-Frame-Options']='DENY'
+    res.headers['Referrer-Policy']='no-referrer'
+    return res
+
+@app.get('/')
+def home(): return FileResponse('index.html')
+
+@app.get('/platforms')
+def platforms():return groups
+
+@app.get('/jobs')
+def jobs():
+    with db() as c:
+        return [dict(j) for j in c.execute('select id,url,mode,hint,cap,created,started,state,title,platform,progress,seconds,total,error,failed,review,expected from jobs order by id desc')]
+
+@app.post('/jobs')
+def add(body:dict):
+    mode=body.get('mode')
+    hint=body.get('platform','auto')
+    cap=body.get('limit',30)
+    if not isinstance(hint,str) or (hint!='auto' and hint not in rules) or type(cap)!=int or not 1<=cap<=10000:raise HTTPException(400,'请检查平台或目录数量（1–10000）')
+    urls=list(dict.fromkeys(x.strip().split('#')[0] for x in body.get('urls',[]) if isinstance(x,str) and x.strip()))
+    if mode not in ('single','catalog') or not 1<=len(urls)<= (500 if mode=='single' else 5): raise HTTPException(400,'每批限 1–500 个单品或 1–5 个目录')
+    try:
+        for url in urls: check(url)
+    except ValueError as e: raise HTTPException(400,str(e))
+    count=0
+    with db() as c:
+        c.execute('begin immediate')
+        for url in urls:
+            if not c.execute("select 1 from jobs where url=? and mode=? and state in ('wait','run','paused')",(url,mode)).fetchone():
+                c.execute("insert into jobs(url,mode,created,state,hint,cap) values(?,?,?,'wait',?,?)",(url,mode,time.time(),hint,cap))
+                count+=1
+    return count
+
+@app.post('/control/{jid}/{action}')
+def change(jid:int,action:str):
+    if not control(jid,action):raise HTTPException(409,'任务状态已改变，刷新后重试')
+    return True
+
+@app.post('/retry/{id}')
+def retry(id:int):return change(id,'retry')
+
+@app.post('/sheet')
+async def sheet(req:Request):
+    raw=bytearray()
+    async for chunk in req.stream():
+        raw.extend(chunk)
+        if len(raw)>3000000:raise HTTPException(400,'表格限制 3 MB')
+    if len(raw)>3000000: raise HTTPException(400,'表格限制 3 MB')
+    try:
+        import openpyxl
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            if sum(x.file_size for x in z.infolist())>20000000: raise ValueError()
+        book=openpyxl.load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
+        return '\n'.join(str(v) for row in book.active.iter_rows(max_row=3000,max_col=50,values_only=True) for v in row if v and 'http' in str(v))
+    except Exception: raise HTTPException(400,'请上传有效的 .xlsx 表格')
+
+def decode(row):
+    g=json.loads(row['payload'])
+    return dict(g,key=row['id'],job=row['jid'],star=bool(row['star']),missing=row['missing'])
+
+@app.get('/products/{id}')
+def products(id:int,offset:int=0,size:int=10000):
+    with db() as c:
+        return [decode(r) for r in c.execute("select * from items where jid=? and status='ok' order by id limit ? offset ?",(id,max(1,min(10000,size)),max(0,offset)))]
+
+@app.get('/library')
+def library(q:str='',kind:str='all',page:int=1):
+    where="status='ok' and instr(lower(search),lower(?))>0"
+    if kind=='star':where+=' and star=1'
+    if kind=='review':where+=" and missing<>''"
+    if kind=='ready':where+=" and missing=''"
+    with db() as c:
+        total=c.execute('select count(*) from items where '+where,(q.strip(),)).fetchone()[0]
+        page=max(1,min(page,(total+11)//12))
+        data=[decode(r) for r in c.execute('select * from items where '+where+' order by id desc limit 12 offset ?',(q.strip(),(page-1)*12))]
+    return dict(total=total,page=page,items=data)
+
+@app.post('/item/{key}')
+def edit(key:int,body:dict):
+    with db() as c:
+        c.execute('begin immediate')
+        row=c.execute("select * from items where id=? and status='ok'",(key,)).fetchone()
+        if not row:raise HTTPException(404,'找不到商品')
+        if 'star' in body:
+            c.execute('update items set star=? where id=?',(int(bool(body['star'])),key))
+            return True
+        g=json.loads(row['payload'])
+        def clean(x,n):
+            if not isinstance(x,str) or len(x)>n:raise HTTPException(400,'字段过长或无效')
+            return x.strip()
+        g['title']=clean(body.get('title'),2000)
+        g['description']=clean(body.get('description'),100000)
+        vs=body.get('variants')
+        if not g['title'] or not isinstance(vs,list) or len(vs)!=len(g['variants']):raise HTTPException(400,'检查标题与变体数量')
+        for v,patch in zip(g['variants'],vs):
+            for k in ('sku','price','currency','option'):
+                v[k]=clean(patch.get(k),500)
+        store(c,key,g)
+        summary(c,row['jid'])
+    return True
+
+def result_iter(keys,by_item):
+    with db() as c:
+        for k in keys:
+            col='id' if by_item else 'jid'
+            for r in c.execute(f"select payload from items where {col}=? and status='ok' order by id",(k,)):
+                yield json.loads(r[0])
+
+def standard(goods):
+    yield ['商品标题','平台','品牌','规格','SKU','价格','币种','库存状态','商品链接','图片链接','描述','变体图片','待核对字段']
+    for g in goods:
+        missing='、'.join(issues(g))
+        for v in g['variants']:
+            yield [g['title'],g['platform'],g['brand'],v['option'],v['sku'],v['price'],v['currency'],v['stock'],g['url'],' | '.join(g['images']),g['description'],v.get('image',''),missing]
+
+def chunks(keys,by_item,fmt):
+    goods=result_iter(keys,by_item)
+    if fmt=='json':
+        yield '['
+        for i,g in enumerate(goods):
+            yield (',' if i else '')+json.dumps(g,ensure_ascii=False)
+        yield ']'
+        return
+    buf=io.StringIO()
+    buf.write('\ufeff')
+    writer=csv.writer(buf)
+    for row in rows(goods) if fmt=='shopify' else standard(goods):
+        writer.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@')) else x for x in map(str,row)])
+        if buf.tell()>65536:
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate()
+    yield buf.getvalue()
+
+@app.get('/export')
+def export(ids:str,fmt:str='csv',by_item:bool=False):
+    keys=list(dict.fromkeys(int(i) for i in ids.split(',') if i.isdecimal() and len(i)<18))
+    if not 1<=len(keys)<=500:raise HTTPException(400,'请选择 1–500 条')
+    if fmt not in ('csv','shopify','json'):raise HTTPException(400,'未知格式')
+    ext='json' if fmt=='json' else 'csv'
+    return StreamingResponse(chunks(keys,by_item,fmt),media_type='application/octet-stream',headers={'Content-Disposition':f'attachment; filename="storepick-{fmt}.{ext}"'})
+
+if __name__=='__main__':
+    import uvicorn
+    uvicorn.run(app,host=os.getenv('BIND','127.0.0.1'),port=8731)

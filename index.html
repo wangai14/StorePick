@@ -1,0 +1,174 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StorePick · 采集工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fc;color:#1b2341;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--blue:#564ae9;--line:#e6e8f2;--dim:#707b95}button,input,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer;background:white;border:1px solid var(--line);border-radius:9px;padding:8px 14px;white-space:nowrap}button:hover,select:hover{border-color:#b9b3ff;color:var(--blue)}button:disabled{opacity:.55;cursor:default}button,aside b,.row,header,.logo,.stat,.tag{display:flex;align-items:center;gap:8px}svg{width:18px;height:18px;vertical-align:middle;flex:none}aside{position:fixed;inset:0 auto 0 0;background:white;border-right:1px solid var(--line);width:210px;padding:24px 16px;display:flex;flex-direction:column;gap:8px}.logo{font-size:22px;letter-spacing:-.7px;font-weight:750;padding:0 9px;margin-bottom:30px}.logo svg{width:34px;height:34px}aside button{padding:12px 18px;color:#58627d;border:none;gap:13px}aside .active,.tabs .active{background:#eeedff;color:var(--blue);font-weight:bold}aside small{padding:0 17px 7px;color:#959db1}.bottom{margin-top:auto;padding:14px;background:#f6f7fd;border-radius:12px}small,.muted{color:var(--dim);font-size:12px}main{margin-left:210px}header{height:68px;background:white;padding:0 4%;border-bottom:1px solid var(--line)}.space{flex:1}.tag{font-size:12px;color:#138665}.dot{width:7px;height:7px;border-radius:50%;background:currentColor}.wrap{max-width:1250px;margin:auto;padding:32px 4% 60px}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.7px}h2{font-size:17px}p{color:var(--dim);margin-top:4px}.primary,.primary:hover{background:var(--blue);color:white;border-color:transparent;padding:10px 19px;box-shadow:0 3px 7px #5147dd23}.primary:hover{background:#4437d6}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:23px 0}.stat,section,dialog{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 6px #29386a03}.stat{padding:20px;gap:15px;text-align:left;white-space:normal}.stat i,.badge{background:var(--bg);color:var(--fg);padding:12px;display:grid;place-items:center;border-radius:13px}.stat svg{width:23px;height:23px}.stat b{display:block;font-size:27px;line-height:1.25}.stat small{font-size:13px}section{margin-top:20px;padding:22px}.tabs{display:flex;gap:3px;flex-wrap:wrap}.tabs button,.link{border:none;font-size:13px;padding:6px 10px;background:none}.link{color:var(--blue)}#composer{background:linear-gradient(112deg,#fff 45%,#f3f2ff);border-color:#dfdffc;position:relative;overflow:hidden}#composer:before{content:"";position:absolute;right:-30px;top:-58px;width:270px;height:240px;transform:rotate(-25deg);background:repeating-radial-gradient(ellipse at center,transparent 0 7px,#766fff22 8px,transparent 9px);pointer-events:none}#composer>*{position:relative}.editor{margin:16px 0 11px;border:1px solid #dcdfee;background:white;border-radius:11px;padding:12px}.editor:focus-within,input:focus{border-color:#8c81ff;box-shadow:0 0 0 3px #6457f710}textarea{width:100%;resize:vertical;border:0;outline:none;min-height:65px;padding:3px}::placeholder{color:#99a1b7}.editor .row{border-top:1px solid #f0f1f7;padding-top:11px}.toolbar{margin:18px 0}input{border:1px solid var(--line);padding:8px 12px;border-radius:9px;outline:none;min-width:0}input[type=checkbox]{accent-color:var(--blue)}.job{display:flex;gap:13px;align-items:center;border-top:1px solid var(--line);padding:17px 0}.job:last-child{padding-bottom:0}.info{min-width:0;flex:1}.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.badge{background:#f1f3fa;color:#7882a2}.pill{color:var(--fg);background:var(--bg);font-size:12px;padding:4px 9px;border-radius:7px}.empty{text-align:center;padding:35px 0;color:var(--dim)}.empty svg{width:40px;height:40px;color:#b3b5e6;display:block;margin:0 auto 10px}dialog{width:min(730px,94vw);padding:24px;color:inherit;overflow-wrap:anywhere}dialog::backdrop{background:#1b204755;backdrop-filter:blur(3px)}a{color:var(--blue);text-decoration:none}.pics{display:flex;overflow:auto;gap:8px;margin:15px 0}.pics img{width:92px;height:110px;object-fit:contain;background:#f6f7fc;border-radius:9px}table{width:100%;font-size:13px;text-align:left;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line)}th{background:#f6f7fc}.error{color:#c54c45;white-space:pre-line}#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#202943;color:white;border-radius:12px;padding:11px 21px;z-index:3}#toast:empty,[hidden]{display:none!important}.mobile{display:none}
+@media(max-width:1050px){aside{width:174px;padding:20px 9px}main{margin-left:174px}.stats{gap:9px}.stat{padding:14px;gap:9px}.stat i{padding:8px}.toolbar{flex-wrap:wrap}.wrap{padding:22px 3%}.badge{display:none}}
+@media(max-width:850px){aside{position:static;width:auto;flex-direction:row;align-items:center;padding:12px 3%;border-bottom:1px solid var(--line)}.logo{font-size:19px;margin:0 auto 0 0;padding:0}.logo svg{width:29px;height:29px}aside button{padding:8px 11px}aside small,.bottom,header,aside button svg,.wide{display:none}main{margin:0}.mobile{display:flex}.wrap{padding-top:20px}section{padding:16px}.job{gap:6px}.job button{padding:6px}.toolbar{gap:5px}.toolbar input{flex:1}.tabs button{padding:6px 8px}.stat b{font-size:22px}}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr;margin:16px 0}.stat{padding:10px 14px}.stat small{font-size:12px}h1{font-size:23px}p{font-size:12px}.logo{font-size:16px;gap:4px}aside{gap:2px}aside button{font-size:13px;padding:8px}.editor{padding:9px}.editor button{font-size:12px;padding:8px}.editor small{font-size:11px}section{padding:13px}.job{flex-wrap:wrap}.job .info{flex-basis:60%}.job .actions{margin-left:auto}.toolbar input{flex-basis:100%}.toolbar button,select{font-size:12px;padding:6px}.primary{padding:8px 12px}.tabs{gap:0}.tabs button{font-size:12px}.row{gap:5px}dialog{padding:13px}}
+
+.platforms{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.platforms select{font-weight:600;color:#5046cc;max-width:142px}.platforms input{width:93px}.platforms label{display:flex;gap:7px;align-items:center}
+#guide{margin-top:13px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+#guide h3{font-size:13px;margin:10px 0 6px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:4px 10px;font-size:12px}.chips .active{background:#eeedff;border-color:#a09afa;color:var(--blue)}.chips .verified:after{content:" ✓";color:#079d80}.job .error{white-space:nowrap}#body article{border-top:1px solid var(--line);margin-top:14px}.vimg{width:34px;height:40px;object-fit:contain;vertical-align:middle}#body table{overflow-wrap:anywhere}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(211px,1fr));gap:17px}
+#tiles article{border-radius:14px;border:1px solid var(--line);overflow:hidden;min-width:0;transition:.18s}
+#tiles article:hover{box-shadow:0 6px 20px #23345613;transform:translateY(-2px)}
+.shot{position:relative;background:#f5f6fb}.cover{display:grid;place-items:center;width:100%;padding:0;border:none;aspect-ratio:1.12;border-radius:0;background:none;overflow:hidden}
+.cover img{width:100%;height:100%;min-height:0;object-fit:contain}.fav,.shot input{position:absolute;top:11px}.fav{right:11px;font-size:22px;background:#fffffff0;border:none;width:32px;height:32px;justify-content:center;color:#674ce7}.shot input{left:11px;width:19px;height:19px}
+.tilebody{padding:13px}.tilebody b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:45px;margin:6px 0;overflow-wrap:anywhere}.price{color:var(--blue);font-size:16px;font-weight:650}.tilebody .row{margin-top:12px;font-size:12px}.tilebody button{padding:5px 9px}
+.libtools{flex-wrap:wrap;margin-bottom:15px}.libtools input[type=search]{flex:1;min-width:155px}.pager{justify-content:center;margin-top:20px}.warn{color:#ad621b}.good{color:#09805f}
+#form label{display:block;margin:12px 0}#form input,#form textarea{width:100%;border:1px solid var(--line);padding:9px;border-radius:8px}#form td input{min-width:83px}#form .foot{margin-top:20px}
+progress{display:block;width:95%;height:6px;accent-color:var(--blue);margin-top:5px}
+.job .actions{flex-wrap:wrap}.job .actions button{padding:6px 10px}
+@media(max-width:850px){aside{flex-wrap:wrap}#library{margin-top:14px}.job .actions{max-width:180px}}
+@media(max-width:600px){.job .actions{max-width:none}#tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tilebody{padding:8px}.tilebody .row{flex-wrap:wrap}.tilebody small{font-size:11px}.tilebody .space{display:none}.libtools input[type=search]{flex-basis:100%}.libtools button,.libtools select{font-size:12px;padding:7px}.logo{font-size:14px}aside button{padding:7px 5px;font-size:12px}}
+</style>
+<aside><div class="logo"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#564ae9"/><path d="M7 13l11-6 11 6-11 6z" fill="white"/><path d="M7 18l11 6 11-6M7 23l11 6 11-6" fill="none" stroke="#c7c4ff" stroke-width="2.4"/></svg>StorePick</div><small>工作空间</small><button id="home" onclick="page(false)" data-i="grid">工作台</button><button id="hist" onclick="page(true)" data-i="list">采集记录</button><button id="libNav" onclick="libraryPage()" data-i="box">商品库</button><div class="bottom"><b data-i="db">V2.0 · 本地存储</b><small style="padding:0">数据保存在本机 · 无额度限制</small></div></aside>
+<main><header><span class="muted">StorePick　 /　</span><b id="crumb"></b><div class="space"></div><span class="tag" id="online"><i class="dot"></i>本地服务在线</span>　<button onclick="load(true)" data-i="refresh">刷新</button></header>
+<div class="wrap"><div class="row"><div><h1 id="title"></h1><p id="subtitle"></p></div><div class="space"></div><button class="primary" data-i="plus" onclick="page(false);$('urls').focus()">新建采集</button></div>
+<div id="stats" class="stats"></div>
+<section id="composer"><div class="row"><h2>链接采集</h2>　<div class="tabs"><button id="single" onclick="modeTo('single')">单品</button><button id="catalog" onclick="modeTo('catalog')">目录</button></div></div>
+<div class="platforms"><label>平台 <select id="platform" onchange="choosePlatform(this.value)"><option value="auto">自动识别</option></select></label><button class="link" id="guideToggle" onclick="$('guide').hidden=!$('guide').hidden">查看平台规则</button><div class="space"></div><div id="limitBox" hidden><label>目录上限 <input type="number" id="limit" min="1" max="10000" value="30"> 件</label></div></div>
+<div id="guide" hidden></div><div class="editor"><textarea id="urls" aria-label="商品链接" oninput="count()"></textarea><div class="row"><button class="link" onclick="$('file').click()" data-i="upload">导入表格</button><input type="file" hidden id="file" accept=".csv,.txt,.xlsx" onchange="importFile(this)"><small id="count"></small><div class="space"></div><button class="primary" id="submit" onclick="submitJobs()" data-i="send">开始采集</button></div></div>
+<small id="hint"></small></section>
+<section id="library" hidden>
+<div class="row libtools"><input id="query" type="search" placeholder="搜索标题、SKU、品牌、网址" oninput="searchLib()"><select id="kind" onchange="refreshLib(1)" aria-label="商品状态"><option value="all">全部商品</option><option value="review">待核对</option><option value="ready">字段齐全</option><option value="star">已收藏</option></select><button onclick="refreshLib(libPage)" data-i="refresh" aria-label="刷新商品"></button><div class="space"></div><select id="libfmt" aria-label="导出格式"><option value="csv">标准 CSV</option><option value="shopify">Shopify 57 列</option><option value="json">JSON</option></select><button class="primary" id="libExport" onclick="libDownload()">导出所选</button></div>
+<div class="row libtools"><label><input id="allLib" type="checkbox" onchange="allLib(this.checked)"> 本页全选</label><small id="libCount"></small><button class="link" onclick="picked.clear();markLib()">清空选择</button></div>
+<div id="tiles"></div><div class="row pager"><button id="prev" onclick="refreshLib(libPage-1)">上一页</button><span id="num"></span><button id="next" onclick="refreshLib(libPage+1)">下一页</button></div></section>
+<dialog id="editor"><div class="row"><h2>编辑商品</h2><div class="space"></div><button onclick="$('editor').close()">关闭</button></div><form id="form" onsubmit="saveItem(event)"></form></dialog>
+<section id="mainlist"><div class="row"><h2 id="listTitle">最近采集</h2><div class="space"></div><button class="mobile" onclick="load(true)" data-i="refresh" aria-label="刷新"></button><button id="all" class="link" onclick="page(true)">查看全部 →</button></div>
+<div id="filters" hidden><div class="tabs" id="tabs" style="margin-top:14px"></div><div class="row toolbar"><input type="search" placeholder="搜索标题、链接或平台" oninput="render()" id="search"><label><input type="checkbox" id="selectAll" onchange="choose(this.checked)"> 全选</label><div class="space"></div><select id="format"><option value="csv">标准 CSV</option><option value="shopify">Shopify CSV · 57 列</option><option value="json">JSON</option></select><button onclick="download()" id="batch">导出</button></div></div>
+<div id="jobs"></div></section></div></main>
+<dialog id="detail"><div class="row"><h2>采集详情</h2><div class="space"></div><button onclick="$('detail').close()">关闭</button></div><div id="body"></div></dialog><div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),icons={grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',list:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',db:'M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',plus:'M12 5v14M5 12h14',upload:'M12 16V3M7 8l5-5 5 5M3 15v6h18v-6',send:'M3 10l18-7-7 18-3-8zM11 13L21 3',link:'M9 15l6-6M7 11l-2 2a4.3 4.3 0 1 0 6 6l2-2M11 7l2-2a4.3 4.3 0 1 1 6 6l-2 2',run:'M12 3a9 9 0 1 0 9 9M12 7v5l3 2',ok:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',fail:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6M12 16v.2',box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 4l9 5'}
+const icon=k=>'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[k]+'"/></svg>'
+document.querySelectorAll('[data-i]').forEach(n=>n.insertAdjacentHTML('afterbegin',icon(n.dataset.i)))
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const states={all:['全部链接','link','#584de6','#efedff'],run:['采集中','run','#2979dc','#eaf4ff'],ok:['已采集','ok','#0a9779','#e3f9f2'],fail:['失败待处理','fail','#e45c57','#ffefed'],paused:['已暂停','run','#96600e','#fff5db'],cancelled:['已取消','fail','#70788a','#f1f2f7'],wait:['等待中','run','#a37716','#fff6e1']}
+let jobs=[],mode='single',historyView=false,filter='all',selected=new Set(),visible=[],timer
+function toast(t){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3200)}
+async function api(path,data){const r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'X-StorePick':'local','Content-Type':data instanceof File?'application/octet-stream':'application/json'},body:data instanceof File?data:JSON.stringify(data)});if(!r.ok)throw Error((await r.json()).detail||'请求失败');return r.json()}
+function page(h,f='all'){libActive=false;$('library').hidden=true;$('mainlist').hidden=false;$('libNav').className='';historyView=h;filter=f;selected.clear();$('search').value='';$('composer').hidden=$('all').hidden=$('stats').hidden=h;$('filters').hidden=!h;$('home').className=h?'':'active';$('hist').className=h?'active':'';$('title').textContent=$('crumb').textContent=h?'采集记录':'采集工作台';$('subtitle').textContent=h?'按状态筛选任务，批量导出商品数据。':'集中管理独立站商品链接、采集进度与结果。';$('listTitle').textContent=h?'任务列表':'最近采集';render();window.scrollTo(0,0)}
+function modeTo(m){mode=m;$('limitBox').hidden=m==='single';for(let k of ['single','catalog'])$(k).className=m===k?'active':'';$('urls').placeholder=m==='single'?'粘贴商品链接，以换行、空格或 Tab 分隔':'粘贴商品目录链接，例如 https://example.com/collections/all';$('hint').textContent=m==='single'?'单批最多 500 条 · 自动去重 · 支持 XLSX / CSV / TXT':'支持同站翻页及商品 sitemap · 每批最多 5 个目录，每个最多 10,000 件 · 大目录建议先小批测试';count()}
+function lines(){return [...new Set($('urls').value.split(/\s+/).map(x=>x.trim()).filter(Boolean))]}
+function count(){$('count').textContent=lines().length+' 条链接';$('submit').disabled=!lines().length}
+async function importFile(n){let f=n.files[0];if(!f)return;try{if(f.size>3000000)throw Error('文件最大 3 MB');let s=/\.xlsx$/i.test(f.name)?await api('/sheet',f):await f.text();let links=s.match(/https?:\/\/[^\s,"'<>，]+/gi)||[];if(!links.length)throw Error('未发现链接');$('urls').value=[...new Set([...lines(),...links])].join('\n');count()}catch(e){toast(e.message)}finally{n.value=''}}
+async function submitJobs(){$('submit').disabled=true;try{let n=await api('/jobs',{mode,urls:lines(),platform:$("platform").value,limit:mode==="single"?30:Number($("limit").value)});$('urls').value='';toast(n?'已加入 '+n+' 条任务':'这些链接正在处理中');await load()}catch(e){toast(e.message)}finally{count()}}
+async function load(manual=false){try{jobs=await api('/jobs');$('online').innerHTML='<i class="dot"></i>本地服务在线';render();if(manual)toast('已刷新')}catch(e){$('online').textContent='连接中断';toast('请检查本地服务')}}
+function subset(k){return jobs.filter(j=>k==='all'||j.state===k||(!historyView&&k==='run'&&j.state==='wait'))}
+function render(){
+let cards='',tabs=''
+for(let [k,[name,i,fg,bg]] of Object.entries(states)){let num=subset(k).length
+if(['all','ok','fail','run'].includes(k))cards+='<button class="stat" onclick="page(true,\''+(k==='run'?'pending':k)+'\')"><i style="--fg:'+fg+';--bg:'+bg+'">'+icon(i)+'</i><div><small>'+name+'</small><b>'+num+'</b></div></button>'
+tabs+='<button class="'+(k===filter?'active':'')+'" onclick="filter=\''+k+'\';selected.clear();render()">'+name+' '+num+'</button>'}
+$('stats').innerHTML=cards;$('tabs').innerHTML=tabs+(filter==='pending'?'<button class="active">运行及等待</button>':'')
+visible=historyView?(filter==='pending'?jobs.filter(j=>['run','wait'].includes(j.state)):subset(filter)).filter(j=>(j.title+j.url+j.platform).toLowerCase().includes($('search').value.trim().toLowerCase())):jobs.slice(0,5)
+$('jobs').innerHTML=visible.map(j=>{
+let [name,i,fg,bg]=states[j.state],ok=j.state==='ok',fail=j.state==='fail'
+return '<div class="job">'+(historyView?'<input type="checkbox" aria-label="选择任务 '+j.id+'" '+(!ok?'disabled':selected.has(j.id)?'checked':'')+' onchange="toggle('+j.id+',this.checked)">':'')+'<div class="badge">'+icon(j.mode==='single'?'box':'grid')+'</div><div class="info"><b class="ellipsis" title="'+esc(j.url)+'">'+esc(j.mode==='catalog'?j.url:j.title||j.url)+'</b><small class="ellipsis">'+(j.mode==='single'?'单品':'目录')+' · '+esc(j.platform||(j.hint==='auto'?'自动识别':j.hint))+' · '+new Date(j.created*1000).toLocaleString('zh-CN',{hour12:false})+(ok?' · '+j.total+' 件':'')+(j.seconds?' · '+j.seconds+'s':'')+'</small>'+info(j)+(j.error?'<small class="ellipsis error">'+esc(j.error.split('\n')[0])+'</small>':'')+'</div><span class="pill" style="--fg:'+fg+';--bg:'+bg+'">'+(ok&&j.error?'部分成功':ok&&j.review?'待核对':name)+(['paused','run'].includes(j.state)?' '+j.progress:'')+'</span><div class="row actions"><button class="link" onclick="detailOf('+j.id+')">详情</button>'+controls(j)+(ok?'<button onclick="download('+j.id+')">导出</button>':fail?'<button onclick="retry('+j.id+')">重试</button>':'')+'</div></div>'}).join('')||'<div class="empty">'+icon('box')+(jobs.length?'暂无匹配的任务':'暂无采集记录，提交链接后可在这里查看进度')+'</div>'
+selection()}
+function toggle(id,on){on?selected.add(id):selected.delete(id);selection()}
+function choose(on){visible.filter(j=>j.state==='ok').forEach(j=>on?selected.add(j.id):selected.delete(j.id));render()}
+function selection(){let ids=visible.filter(j=>j.state==='ok');$('selectAll').checked=ids.length>0&&ids.every(j=>selected.has(j.id));$('batch').disabled=!selected.size;$('batch').textContent='导出 ('+selected.size+')'}
+function download(id){let ids=id?[id]:[...selected];if(ids.length>500)return toast('单次最多 500 条任务');location.href='/export?ids='+ids.join(',')+'&fmt='+(historyView?$('format').value:'csv')}
+async function retry(id){await api('/retry/'+id,{});load()}
+async function detailOf(id,start=0){let j=jobs.find(j=>j.id===id),data=await api('/products/'+id+'?offset='+start+'&size=10')
+$('body').innerHTML='<p>'+esc(j.url)+'</p><p class="error">'+esc(j.error)+'</p>'+(j.total>10?'<div class="row"><button onclick="detailOf('+id+','+Math.max(0,start-10)+')">上一页</button>'+(start+1)+'–'+Math.min(j.total,start+10)+' / '+j.total+'<button onclick="detailOf('+id+','+(start+10<j.total?start+10:start)+')">下一页</button></div>':'')+data.map(g=>'<hr style="border:1px solid #eef0f6"><h3>'+esc(g.title)+'</h3><a target="_blank" rel="noreferrer" href="'+esc(g.url)+'">查看原商品 ↗</a>　'+esc(g.platform+' · '+g.brand)+(g.missing?'<p class="warn">待核对：'+esc(g.missing)+'</p>':'')+' · '+g.images.length+' 张图片<div class="pics">'+g.images.map(x=>'<a target="_blank" rel="noreferrer" href="'+esc(x)+'"><img loading="lazy" alt="商品图" src="'+esc(x)+'"></a>').join('')+'</div><table><tr><th>变体图</th><th>规格</th><th>SKU</th><th>价格</th><th>库存</th></tr>'+g.variants.map(v=>'<tr><td>'+(v.image?'<img class="vimg" loading="lazy" alt="变体" src="'+esc(v.image)+'">':'—')+'</td>'+[v.option,v.sku,v.price+' '+v.currency,v.stock].map(x=>'<td>'+esc(x||'—')+'</td>').join('')+'</tr>').join('')+'</table><p>'+esc(g.description)+'</p>').join('')
+$('detail').scrollTop=0;if(!$('detail').open)$('detail').showModal()}
+async function initPlatforms(){
+const groups=await api('/platforms')
+let count=0
+$('guide').innerHTML='<small>点选平台以指定解析规则。✓ 表示已用真实商品验证，其他规则待实站验证。仅解析公开页面，动态或登录页面可能缺少数据。</small>'
+for(const [name,names] of Object.entries(groups)){
+count+=names.length
+$('platform').insertAdjacentHTML('beforeend','<optgroup label="'+esc(name)+'">'+names.map(x=>'<option>'+esc(x)+'</option>').join('')+'</optgroup>')
+$('guide').insertAdjacentHTML('beforeend','<h3>'+esc(name)+' · '+names.length+'</h3><div class="chips">'+names.map(x=>'<button data-name="'+esc(x)+'" class="'+(x==='Shopline'?'verified':'')+'" onclick="choosePlatform(this.dataset.name)">'+esc(x)+'</button>').join('')+'</div>')
+}
+$('guide').insertAdjacentHTML('beforeend','<button class="link" style="margin-top:8px" onclick="choosePlatform(\'auto\')">恢复自动识别</button>')
+$('guideToggle').textContent=count+' 个平台规则 ▾'
+}
+function choosePlatform(v){$('platform').value=v;document.querySelectorAll('.chips button').forEach(n=>n.classList.toggle('active',n.dataset.name===v))}
+let libPage=1,libData=[],libActive=false,searchTimer,serial=0,editing
+const picked=new Set()
+function libraryPage(){
+ libActive=true
+ $('mainlist').hidden=$('composer').hidden=$('stats').hidden=true
+ $('library').hidden=false
+ $('title').textContent=$('crumb').textContent='商品库'
+ $('subtitle').textContent='查看采集结果，核对规格和价格，按商品导出。'
+ $('home').className=$('hist').className=''
+ $('libNav').className='active'
+ refreshLib(libPage);window.scrollTo(0,0)
+}
+function searchLib(){clearTimeout(searchTimer);searchTimer=setTimeout(()=>refreshLib(1),230)}
+async function refreshLib(page){
+ const ticket=++serial
+ try{
+ const r=await api('/library?'+new URLSearchParams({q:$('query').value,kind:$('kind').value,page}))
+ if(ticket!==serial)return
+ libPage=r.page;libData=r.items
+ $('libCount').textContent='共 '+r.total+' 件商品'
+ $('num').textContent=r.page+' / '+Math.max(1,Math.ceil(r.total/12))
+ $('next').disabled=r.page*12>=r.total;$('prev').disabled=r.page<=1
+ $('tiles').innerHTML=r.items.map(g=>{
+ let prices=[...new Set(g.variants.map(v=>v.price).filter(Boolean))]
+ let label=prices.length?esc(prices[0]+' '+g.variants[0].currency)+(prices.length>1?' 等':''):'价格待核对'
+ return `<article><div class="shot"><button class="cover" onclick="editItem(${g.key})" aria-label="预览商品 ${g.key}">${g.images.length?'<img loading="lazy" alt="商品图" src="'+esc(g.images[0])+'">':icon('box')}</button>
+ <input aria-label="选择商品 ${g.key}" type="checkbox" data-pick="${g.key}" onchange="pick(${g.key},this.checked)">
+ <button class="fav" aria-label="${g.star?'取消收藏':'收藏'} ${g.key}" onclick="star(${g.key},${!g.star})">${g.star?'★':'☆'}</button></div>
+ <div class="tilebody"><small>${esc(g.platform)} · ${g.variants.length} 个变体 · ${g.images.length} 张图</small>
+ <b title="${esc(g.title)}">${esc(g.title)}</b><div class="price">${label}</div>
+ <small class="ellipsis ${g.missing?'warn':'good'}" title="${esc(g.missing)}">${g.missing?'待核对：'+esc(g.missing):'字段齐全'}</small>
+ <div class="row"><a href="${esc(g.url)}" target="_blank" rel="noreferrer">原商品 ↗</a><div class="space"></div><button onclick="editItem(${g.key})">查看 / 编辑</button></div></div></article>`
+ }).join('')||'<div class="empty">没有匹配的商品</div>'
+ markLib()
+ }catch(e){toast(e.message)}
+}
+function pick(id,on){on?picked.add(id):picked.delete(id);markLib()}
+function allLib(on){for(const g of libData)on?picked.add(g.key):picked.delete(g.key);markLib()}
+function markLib(){
+ document.querySelectorAll('[data-pick]').forEach(n=>n.checked=picked.has(Number(n.dataset.pick)))
+ $('allLib').checked=!!libData.length&&libData.every(g=>picked.has(g.key))
+ $('libExport').disabled=!picked.size
+ $('libExport').textContent='导出所选 ('+picked.size+')'
+}
+function libDownload(){if(picked.size>500)return toast('单次最多 500 件商品');location.href='/export?by_item=true&ids='+[...picked].join(',')+'&fmt='+$('libfmt').value}
+async function star(key,on){await api('/item/'+key,{star:on});refreshLib(libPage)}
+function editItem(id){
+ const g=editing=libData.find(g=>g.key===id)
+ $('form').innerHTML=`
+ <div class="pics">${g.images.map(src=>'<a target="_blank" rel="noreferrer" href="'+esc(src)+'"><img src="'+esc(src)+'" alt="商品图" loading="lazy"></a>').join('')}</div>
+ <p class="warn">${g.missing?'待核对：'+esc(g.missing):''}</p>
+ <label>商品标题<input required id="editTitle" maxlength="2000" value="${esc(g.title)}"></label>
+ <label>商品描述<textarea id="editDesc" rows="4" maxlength="100000" placeholder="暂无文字描述，可手动补充">${esc(g.description)}</textarea></label>
+ <div style="overflow:auto"><table><tr><th>图片</th><th>规格</th><th>SKU</th><th>价格</th><th>币种</th></tr>
+ ${g.variants.map((v,i)=>'<tr><td>'+(v.image?'<img class="vimg" alt="变体" src="'+esc(v.image)+'">':'—')+'</td>'+['option','sku','price','currency'].map(k=>'<td><input aria-label="'+k+' '+(i+1)+'" id="v'+i+k+'" value="'+esc(v[k])+'"></td>').join('')+'</tr>').join('')}</table></div>
+ <div class="row foot"><small id="saveHint">仅修改本地记录及导出内容，不会发布到店铺。</small><div class="space"></div><button class="primary">保存修改</button></div>`
+ $('editor').showModal();$('editor').scrollTop=0
+}
+async function saveItem(e){
+ e.preventDefault()
+ const variants=editing.variants.map((v,i)=>Object.fromEntries(['option','sku','price','currency'].map(k=>[k,$('v'+i+k).value])))
+ try{await api('/item/'+editing.key,{title:$('editTitle').value,description:$('editDesc').value,variants});$('editor').close();toast('商品已保存');refreshLib(libPage);load()}catch(e){$('saveHint').textContent=e.message}
+}
+async function control(id,action){
+ if(action==='cancel'&&!confirm('停止该任务？已保存的商品将保留。'))return
+ try{await api('/control/'+id+'/'+action,{});await load()}catch(e){toast(e.message);load()}
+}
+function controls(j){
+ const b=(k,label)=>`<button onclick="control(${j.id},'${k}')">${label}</button>`
+ let buttons=''
+ if(['run','wait'].includes(j.state))buttons+=b('pause','暂停')
+ if(j.state==='paused')buttons+=b('resume','继续')
+ if(['run','wait','paused'].includes(j.state))buttons+=b('cancel','取消')
+ if(j.state==='ok'&&j.failed)buttons+=b('retry','重试失败项')
+ if(j.state==='cancelled'&&j.total<j.expected)buttons+=b('retry','续采')
+ return buttons
+}
+function info(j){
+ const active=['run','paused','wait'].includes(j.state)
+ return (j.review?'<small class="warn">待核对 '+j.review+' 件 · 请到商品库查看</small>':'')+(active&&j.expected?'<progress max="'+j.expected+'" value="'+(j.total+j.failed)+'"></progress>':'')
+}
+
+
+initPlatforms().catch(()=>toast('平台规则加载失败'));modeTo(mode);page(false);load();setInterval(()=>{if(!document.hidden&&jobs.some(j=>['run','wait'].includes(j.state))){load();if(libActive&&!$('editor').open)refreshLib(libPage)}},1800)
+</script></html>
