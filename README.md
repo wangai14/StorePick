@@ -1,3 +1,29 @@
+一、VPS 一键部署
+如果你的 VPS 已安装 Git、Docker 和 Docker Compose，直接执行：
+cd /opt && git clone https://github.com/wangai14/StorePick.git && cd StorePick && docker compose up -d --build
+二、访问工作台
+当前版本没有登录验证，默认仅监听本机，建议通过 SSH 隧道访问。
+
+在你自己电脑的 PowerShell 执行：
+ssh -N -L 18731:127.0.0.1:8731 root@你的VPS公网IP
+保持窗口运行，浏览器打开：
+
+http://127.0.0.1:18731
+三、后续一键更新
+cd /opt/StorePick && git pull --ff-only && docker compose up -d --build
+四、常用管理命令
+操作	命令（项目目录内执行）
+查看状态	docker compose ps
+查看日志	docker compose logs -f
+重启服务	docker compose restart
+停止服务	docker compose down
+启动服务	docker compose up -d
+- 部署目录：/opt/StorePick
+- 数据目录：/opt/StorePick/data
+- 服务端口：8731
+- 数据持久化：已配置
+- 容器自动重启：已配置
+建议下一步增加管理员登录、密码验证、域名访问和 HTTPS 支持，这样就可以直接通过公网域名访问，适合长期部署在 VPS 上。
 # StorePick · 本地商品采集工作台
 
 StorePick 是一款供单人使用的独立站商品采集工具。粘贴公开商品或目录链接，检查图片、SKU 和价格，在本地商品库中修改并导出。无需云端账号，采集记录保存到 SQLite。
